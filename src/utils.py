@@ -1,6 +1,13 @@
-from telebot import types
-from src.managers import storage
+import os
+
+import dotenv
 import pendulum
+import requests
+from telebot import types
+
+from src.managers import UserManager, storage
+
+dotenv.load_dotenv()
 
 def button_creator(user_stage, user_lang):
     markup = types.ReplyKeyboardMarkup(resize_keyboard=True, row_width=2)
@@ -10,7 +17,6 @@ def button_creator(user_stage, user_lang):
 
 def message_writer(user_stage, user_lang):
     res = storage.get_message(user_stage, user_lang)
-    #print(res)
     if res is None:
         return ''
     return res
@@ -19,6 +25,9 @@ def check_writer(user_stage, user_lang, user_name ,user_shift, counter_amo, coun
     template = storage.get_message(user_stage, user_lang)
     return template.format(username=user_name, shift=user_shift, amo=counter_amo, tg=counter_tg)
 
+def tz_change_writer(user_stage, user_lang, user_tz):
+    template = storage.get_message(user_stage, user_lang)
+    return template.format(timezone=user_tz, utc='UTC'+pendulum.now(user_tz).format('Z'))
 
 def save_get(chat_data, user_id, func):
     try:
@@ -27,15 +36,25 @@ def save_get(chat_data, user_id, func):
         return None
 
 #TODO Переписать три функции в одну, так как они повторяют друг друга
-def stage_manager(user_stage, user_input, handler_stage, user_lang):
-    try:
-        user_button_id = storage.get_button_id(user_input, user_lang)
-        next_user_stage = storage.get_transition_stage(user_stage, user_button_id)
-    except:
+def stage_manager(user_stage, user_input, handler_stage, user_lang, mode='buttons'):
+    if mode == 'buttons':
+        try:
+            user_button_id = storage.get_button_id(user_input, user_lang)
+            next_user_stage = storage.get_transition_stage(user_stage, user_button_id)
+        except:
+            return False
+        if (next_user_stage == handler_stage) and (next_user_stage is not None):
+            return True
         return False
-    if (next_user_stage == handler_stage) and (next_user_stage is not None):
-        return True
-    return False
+    elif mode == 'input':
+        try:
+            next_user_stage = storage.get_transition_stage(user_stage, 'input')
+            if (next_user_stage == handler_stage) and (next_user_stage is not None):
+                return True
+        except:
+            return False
+    else:
+        return False
 
 def back_manager(user_stage, user_input, user_lang):
     try:
@@ -43,7 +62,7 @@ def back_manager(user_stage, user_input, user_lang):
         user_button_id = storage.get_button_id(user_input, user_lang)
     except:
         return False
-    if user_button_id == 'back' and  user_button_id  in stage_buttons:
+    if user_button_id == 'back' and  user_button_id in stage_buttons:
         return True
     return False
 
@@ -64,13 +83,29 @@ def language_change(user_input, user_lang):
     else:
         return 'ru'
 
-def data_transformer(data, user_lang):
+def data_transformer(data, user_lang, user_timezone):
     res = []
     counter = 1
     for e in data[::-1]:
         utc_time = pendulum.parse(e[0])
-        paris_date = utc_time.in_tz('Europe/Paris').format('DD/MM/YYYY')
+        paris_date = utc_time.in_tz(user_timezone).format('DD/MM/YYYY')
         day = pendulum.from_format(paris_date, 'DD/MM/YYYY').format('dddd', locale=user_lang).title()
         res.append((counter, paris_date, day, storage.get_button_name(user_lang, e[1])[2:], e[2], e[3]))
         counter += 1
     return res
+
+def input_user_tz_checker(user_input):
+    for language in UserManager.get_all_languages():
+        try:
+            r = requests.get(
+                os.getenv('GEOCODING_URL'),
+                params={"name": user_input, "count": 1, "language": language},
+                timeout=5)
+            r.raise_for_status()
+            tz = r.json()["results"][0]["timezone"]
+            return tz
+        except requests.RequestException:
+           return False
+        except (KeyError, IndexError):
+            return False
+    return False

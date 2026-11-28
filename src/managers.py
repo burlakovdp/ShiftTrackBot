@@ -7,39 +7,45 @@ class StorageManager:
                 'make_note': '📝 Add note',
                 'resume': '📊 Summary',
                 'approve': '✅ Yes',
-                'digits': ['0','1','2','3','4','5', '6', '7', '8', '9',
-                           '10', '11', '12', '13', '14', '15', '16', '17',
-                           '18', '19', '20', '21', '22', '23', '24', '25',
-                           '26', '27', '28', '29', '30'],
+                'back': '⬅️ Back',
+                'from_scratch': '🏠 Main menu',
                 'settings': '⚙️ Settings',
                 'lang_change': '🌐 Change language',
+                'tz_change': '🕒 Change timezone',
                 'ru_button': '🇷🇺 Русский',
                 'en_button': '🇬🇧 English',
                 'morning': '🌅 Morning',
-                'day': '☀ Day',
+                'day': '☀️ Day',
                 'evening': '🌇 Evening',
                 'night': '🌙 Night',
-                'back': '⬅️ Back',
-                'from_scratch': '🏠 Main menu'
+                'digits': [
+                    '0', '1', '2', '3', '4', '5', '6', '7', '8', '9',
+                    '10', '11', '12', '13', '14', '15', '16', '17',
+                    '18', '19', '20', '21', '22', '23', '24', '25',
+                    '26', '27', '28', '29', '30'
+                ],
             },
-            'ru' : {
+            'ru': {
                 'make_note': '📝 Сделать запись',
                 'resume': '📊 Сводка',
                 'approve': '✅ Да',
                 'back': '⬅️ Назад',
                 'from_scratch': '🏠 Главное меню',
-                'digits': ['0','1','2','3','4','5', '6', '7', '8', '9',
-                           '10', '11', '12', '13', '14', '15', '16', '17',
-                           '18', '19', '20', '21', '22', '23', '24', '25',
-                           '26', '27', '28', '29', '30'],
                 'settings': '⚙️ Настройки',
                 'lang_change': '🌐 Смена языка',
+                'tz_change': '🕒 Часовой пояс',
                 'ru_button': '🇷🇺 Русский',
                 'en_button': '🇬🇧 English',
                 'morning': '🌅 Утро',
-                'day': '☀ День',
+                'day': '☀️ День',
                 'evening': '🌇 Вечер',
-                'night': '🌙 Ночь'
+                'night': '🌙 Ночь',
+                'digits': [
+                    '0', '1', '2', '3', '4', '5', '6', '7', '8', '9',
+                    '10', '11', '12', '13', '14', '15', '16', '17',
+                    '18', '19', '20', '21', '22', '23', '24', '25',
+                    '26', '27', '28', '29', '30'
+                ],
             }
         }
 
@@ -55,12 +61,17 @@ class StorageManager:
                 'settings_stage': '⚙️ Here are your settings:',
                 'language_choose_stage': '🌐 Which language do you prefer?',
                 'language_change_stage': '✅ Done! Language updated.',
+                'tz_input_stage': '🏙️ Which city are you in? Type its name:',
+                'tz_change_stage_validation': '✅ Done! Timezone set to {timezone} ({utc}).',
+                'tz_change_stage_error': '🤔 Hmm, I couldn’t find that city. Try entering it again or pick a larger city nearby!',
                 'wrong_input_stage': '🤔 Hmm, I didn’t quite get that. Could you try entering it again?',
-                'wrong_input_stage_no_start': "Looks like we haven't started yet! Type /start to begin.",
-                'check_stage_info': ('👤 User: @{username}\n\n'
-                                   '🕒 Shift: {shift}\n\n'
-                                   '💬 Amo: {amo}\n\n'
-                                   '✈️ Telegram: {tg}')
+                'wrong_input_stage_no_start': '👋 Looks like we haven’t started yet! Type /start to begin.',
+                'check_stage_info': (
+                    '👤 User: @{username}\n\n'
+                    '🕒 Shift: {shift}\n\n'
+                    '💬 Amo: {amo}\n\n'
+                    '✈️ Telegram: {tg}'
+                ),
             },
             'ru': {
                 'menu_stage': '🧭 Выбери нужное действие:',
@@ -73,12 +84,17 @@ class StorageManager:
                 'settings_stage': '⚙️ Вот твои настройки:',
                 'language_choose_stage': '🌐 Какой язык тебе удобнее?',
                 'language_change_stage': '✅ Готово! Язык изменён.',
+                'tz_input_stage': '🏙️ Из какого ты города? Напиши его название:',
+                'tz_change_stage_validation': '✅ Готово! Часовой пояс установлен: {timezone} ({utc}).',
+                'tz_change_stage_error': '🤔 Хм, не удалось найти такой город. Попробуй ввести ещё раз или укажи ближайший крупный город!',
                 'wrong_input_stage': '🤔 Хм, кажется, что-то пошло не так. Попробуй ввести ещё раз!',
-                'wrong_input_stage_no_start': 'Похоже, мы ещё не начали! Напиши /start, чтобы запустить бота.',
-                'check_stage_info': ('👤 Пользователь: @{username}\n\n'
-                                   '🕒 Смена: {shift}\n\n'
-                                   '💬 Amo: {amo}\n\n'
-                                   '✈️ Telegram: {tg}')
+                'wrong_input_stage_no_start': '👋 Похоже, мы ещё не начали! Напиши /start, чтобы запустить бота.',
+                'check_stage_info': (
+                    '👤 Пользователь: @{username}\n\n'
+                    '🕒 Смена: {shift}\n\n'
+                    '💬 Amo: {amo}\n\n'
+                    '✈️ Telegram: {tg}'
+                ),
             }
         }
 
@@ -98,11 +114,23 @@ class StorageManager:
                 'message': 'resume_stage'
             },
             'settings_stage': {
-                'buttons': ['lang_change', 'back'],
+                'buttons': ['lang_change', 'tz_change', 'back'],
                 'transition': {
-                    'lang_change': 'language_choose_stage'
+                    'lang_change': 'language_choose_stage',
+                    'tz_change': 'tz_input_stage'
                 },
                 'message': 'settings_stage'
+            },
+            'tz_input_stage':{
+                'buttons': ['back'],
+                'message': 'tz_input_stage',
+                'transition': {
+                    'input': 'tz_change_stage'
+                }
+            },
+            'tz_change_stage':{
+                'buttons': None,
+                'message': 'tz_change_stage',
             },
             'language_choose_stage': {
                 'buttons': ['ru_button', 'en_button', 'back'],
@@ -211,6 +239,8 @@ class StorageManager:
 
 class UserManager:
     default_language = 'en'
+    all_languages = ['ru', 'en']
+    default_timezone = 'Europe/Paris'
 
     def __init__(self):
         self.user_id = None
@@ -227,8 +257,16 @@ class UserManager:
         return self.data[key]
 
     @staticmethod
+    def get_default_timezone():
+        return UserManager.default_timezone
+
+    @staticmethod
     def get_default_language():
         return UserManager.default_language
+
+    @staticmethod
+    def get_all_languages():
+        return UserManager.all_languages
 
     def get_language(self):
         try:

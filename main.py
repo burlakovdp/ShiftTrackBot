@@ -1,12 +1,11 @@
+import os
+
+import dotenv
 import telebot
 from telebot import types
 
-import os
-import dotenv
-
-from src.managers import storage
-from src.managers import UserManager
 from src import database, utils as u
+from src.managers import UserManager, storage
 from src.pdf_creator import pdf_creator
 
 dotenv.load_dotenv()
@@ -22,13 +21,12 @@ def menu_stage(message):
     user.add_user_id(message.from_user.id)
     user.push_stage('menu_stage')
 
-    #TODO Ask professor
+    if not database.read_user_id(user.get_user_id()):
+        database.user_init(user.get_user_id(), UserManager.get_default_language(), UserManager.get_default_timezone())
+
     user_language = database.read_user_language(user.get_user_id())
-    if user_language is None:
-        user_language = UserManager.get_default_language()
 
     user.add_data('language', user_language)
-    #user.print_stage()
     markup = u.button_creator(user.get_stage(), user.get_language())
     bot.send_message(chat_id, u.message_writer(user.get_stage(),
                                                 user.get_language()), reply_markup=markup)
@@ -64,7 +62,8 @@ def resume_stage(message):
     user.push_stage('resume_stage')
     bot.send_message(chat_id, u.message_writer(user.get_stage(), user.get_language()))
 
-    data = [storage.get_pdf_head(user.get_language())] + u.data_transformer(database.read(user.get_user_id()), user.get_language())
+    data = [storage.get_pdf_head(user.get_language())] + u.data_transformer(database.read_summery_data(user.get_user_id()),
+                                                                            user.get_language(), database.read_user_timezone(user.get_user_id()))
 
     file_path = pdf_creator(user.get_user_id(), storage.get_pdf_title(user.get_language()),data)
 
@@ -83,6 +82,33 @@ def settings_stage(message):
     markup = u.button_creator(user.get_stage(), user.get_language())
     bot.send_message(chat_id, u.message_writer(user.get_stage(), user.get_language()), reply_markup=markup)
 
+
+@bot.message_handler(func=lambda message: u.stage_manager(u.save_get(chat_data, message.chat.id, UserManager.get_stage),
+                                                          message.text, 'tz_input_stage',
+                                                          u.save_get(chat_data, message.chat.id, UserManager.get_language)))
+def tz_input_stage(message):
+    chat_id = message.chat.id
+    user = chat_data[chat_id]
+    user.push_stage('tz_input_stage')
+    markup = u.button_creator(user.get_stage(), user.get_language())
+    bot.send_message(chat_id, u.message_writer(user.get_stage(), user.get_language()), reply_markup=markup)
+
+@bot.message_handler(func=lambda message: u.stage_manager(u.save_get(chat_data, message.chat.id, UserManager.get_stage),
+                                                          message.text, 'tz_change_stage',
+                                                          u.save_get(chat_data, message.chat.id, UserManager.get_language),
+                                                          'input'))
+def tz_change_stage(message):
+    chat_id = message.chat.id
+    user = chat_data[chat_id]
+    user.push_stage('tz_change_stage')
+    user_tz = u.input_user_tz_checker(message.text)
+    if user_tz:
+        database.update_user_timezone(user.get_user_id(), user_tz)
+        bot.send_message(chat_id, u.tz_change_writer('tz_change_stage_validation', user.get_language(), user_tz))
+        cancel(message)
+    else:
+        bot.send_message(chat_id, u.message_writer('tz_change_stage_error', user.get_language()))
+        back(message)
 
 @bot.message_handler(func=lambda message: u.stage_manager(u.save_get(chat_data, message.chat.id, UserManager.get_stage),
                                                            message.text, 'language_choose_stage',
@@ -174,7 +200,7 @@ def approve_stage(message):
     user = chat_data[chat_id]
     user.push_stage('approve_stage')
     #user.print_stage()
-    database.insert_data(user.get_user_id(), user.get_data('shift'),
+    database.insert_summery_data(user.get_user_id(), user.get_data('shift'),
                          user.get_data('counter_stage_1'), user.get_data('counter_stage_2'))
     bot.send_message(chat_id, u.message_writer(user.get_stage(), user.get_language()))
     return menu_stage(message)
@@ -191,6 +217,5 @@ def wrong_input_stage(message):
         bot.send_message(chat_id, u.message_writer(user.get_stage(), user.get_language()), reply_markup=markup)
     else:
         bot.send_message(chat_id, u.message_writer('wrong_input_stage_no_start', UserManager.get_default_language()))
-
 
 bot.infinity_polling()

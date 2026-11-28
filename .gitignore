@@ -5,7 +5,6 @@ __pycache__/
 .DS_Store
 .zed
 src/config.py
-.env.*
 .idea
 data/.project
 data/identifier.sqlite
@@ -15,3 +14,4 @@ todo.md
 *.pdf
 output
 data
+test.py

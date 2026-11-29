@@ -8,7 +8,7 @@ class StorageManager:
                 'resume': '📊 Summary',
                 'approve': '✅ Yes',
                 'back': '⬅️ Back',
-                'from_scratch': '🏠 Main menu',
+                'main_menu': '🏠 Main menu',
                 'settings': '⚙️ Settings',
                 'lang_change': '🌐 Change language',
                 'tz_change': '🕒 Change timezone',
@@ -24,13 +24,14 @@ class StorageManager:
                     '18', '19', '20', '21', '22', '23', '24', '25',
                     '26', '27', '28', '29', '30'
                 ],
+                'begin_from_start': 'Start over'
             },
             'ru': {
                 'make_note': '📝 Сделать запись',
                 'resume': '📊 Сводка',
                 'approve': '✅ Да',
                 'back': '⬅️ Назад',
-                'from_scratch': '🏠 Главное меню',
+                'main_menu': '🏠 Главное меню',
                 'settings': '⚙️ Настройки',
                 'lang_change': '🌐 Смена языка',
                 'tz_change': '🕒 Часовой пояс',
@@ -46,11 +47,20 @@ class StorageManager:
                     '18', '19', '20', '21', '22', '23', '24', '25',
                     '26', '27', '28', '29', '30'
                 ],
+                'begin_from_start': 'Начать с начала'
             }
         }
 
         self.message = {
             'en': {
+                'introduction_select_language_stage': '👋 Welcome! First, choose your preferred language:',
+                'introduction_select_timezone_stage': '🏙️ Great! Which city are you in? Type its name so I can set your timezone:',
+                'introduction_check_stage': '👀 Let’s double-check — does everything look right?',
+                'introduction_check_stage_info': (
+                    '🌐 Language: {user_language}\n\n'
+                    '🕒 Timezone: {timezone} ({utc})'
+                ),
+                'introduction_confirming_stage': '🎉 All set! Your profile is ready.',
                 'menu_stage': '🧭 What would you like to do?',
                 'resume_stage': '📊 Here is your summary:',
                 'shift_stage': '🕒 Choose your shift:',
@@ -71,9 +81,17 @@ class StorageManager:
                     '🕒 Shift: {shift}\n\n'
                     '💬 Amo: {amo}\n\n'
                     '✈️ Telegram: {tg}'
-                ),
+                )
             },
             'ru': {
+                'introduction_select_language_stage': '👋 Привет! Для начала выбери удобный язык:',
+                'introduction_select_timezone_stage': '🏙️ Отлично! Из какого ты города? Напиши его название, чтобы я настроил часовой пояс:',
+                'introduction_check_stage': '👀 Давай проверим — всё верно?',
+                'introduction_check_stage_info': (
+                    '🌐 Язык: {user_language}\n\n'
+                    '🕒 Часовой пояс: {timezone} ({utc})'
+                ),
+                'introduction_confirming_stage': '🎉 Всё готово! Профиль настроен.',
                 'menu_stage': '🧭 Выбери нужное действие:',
                 'resume_stage': '📊 Вот твоя сводка:',
                 'shift_stage': '🕒 Укажи смену:',
@@ -99,6 +117,29 @@ class StorageManager:
         }
 
         self.stage = {
+            'introduction_select_language_stage':{
+                'buttons': ['ru_button', 'en_button'],
+                'transition': {
+                    'ru_button': 'introduction_select_timezone_stage',
+                    'en_button': 'introduction_select_timezone_stage'
+                },
+                'message': 'introduction_select_language_stage'
+            },
+            'introduction_select_timezone_stage':{
+                'transition': {
+                    'input': 'introduction_check_stage'
+                }
+            },
+            'introduction_check_stage':{
+                'buttons': ['approve', 'begin_from_start'],
+                'transition': {
+                    'approve': 'introduction_confirming_stage',
+                    'begin_from_start': 'introduction_select_language_stage'
+                }
+            },
+            'introduction_confirming_stage':{
+                'message': 'introduction_confirming_stage'
+            },
             'menu_stage': {
                 'buttons': ['make_note', 'resume', 'settings'],
                 'transition': {
@@ -145,7 +186,7 @@ class StorageManager:
                 'message': 'language_change_stage'
             },
             'shift_stage': {
-                'buttons': ['morning', 'day', 'evening', 'night', 'back', 'from_scratch'],
+                'buttons': ['morning', 'day', 'evening', 'night', 'back', 'main_menu'],
                 'transition' : {
                     'morning': 'counter_stage_1',
                     'day': 'counter_stage_1',
@@ -156,7 +197,7 @@ class StorageManager:
                 'message': 'shift_stage'
             },
             'counter_stage_1': {
-                'buttons': ['back', 'from_scratch', 'digits'],
+                'buttons': ['back', 'main_menu', 'digits'],
                 'transition': {
                     'digits': 'counter_stage_2',
                     'back': 'shift_stage',
@@ -164,7 +205,7 @@ class StorageManager:
                 'message': 'counter_stage_1'
             },
             'counter_stage_2': {
-                'buttons': ['back', 'from_scratch', 'digits'],
+                'buttons': ['back', 'main_menu', 'digits'],
                 'transition': {
                     'digits': 'check_stage',
                     'back': 'counter_stage_1'
@@ -172,7 +213,7 @@ class StorageManager:
                 'message': 'counter_stage_2'
             },
             'check_stage': {
-                'buttons': ['back','from_scratch', 'approve'],
+                'buttons': ['back','main_menu', 'approve'],
                 'transition' : {
                     'approve': 'approve_stage'
                 },
@@ -294,6 +335,11 @@ class UserManager:
 
     def stage_is_empty(self):
         return self.stages.is_empty()
+
+    def reset_to_stage(self, target_stage):
+        while self.get_size_stage() > 0:
+            self.pop_stage()
+        self.push_stage(target_stage)
 
     def print_stage(self):
         print(self.get_stage())

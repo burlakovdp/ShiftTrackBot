@@ -21,7 +21,7 @@ def message_writer(user_stage, user_lang):
         return ''
     return res
 
-def check_writer(user_stage, user_lang, user_name ,user_shift, counter_amo, counter_tg):
+def check_writer(user_stage, user_lang, user_name, user_shift, counter_amo, counter_tg):
     template = storage.get_message(user_stage, user_lang)
     return template.format(username=user_name, shift=user_shift, amo=counter_amo, tg=counter_tg)
 
@@ -29,7 +29,11 @@ def tz_change_writer(user_stage, user_lang, user_tz):
     template = storage.get_message(user_stage, user_lang)
     return template.format(timezone=user_tz, utc='UTC'+pendulum.now(user_tz).format('Z'))
 
-def save_get(chat_data, user_id, func):
+def introduction_check_writer(user_stage, user_lang, user_tz):
+    template = storage.get_message(user_stage, user_lang)
+    return template.format(user_language=user_lang, timezone=user_tz, utc='UTC'+pendulum.now(user_tz).format('Z'))
+
+def safe_get(chat_data, user_id, func):
     try:
         return func(chat_data.get(user_id))
     except:
@@ -37,6 +41,7 @@ def save_get(chat_data, user_id, func):
 
 #TODO Переписать три функции в одну, так как они повторяют друг друга
 def stage_manager(user_stage, user_input, handler_stage, user_lang, mode='buttons'):
+    #print(user_input, user_stage, handler_stage, user_lang, mode)
     if mode == 'buttons':
         try:
             user_button_id = storage.get_button_id(user_input, user_lang)
@@ -66,7 +71,7 @@ def back_manager(user_stage, user_input, user_lang):
         return True
     return False
 
-def cancel_manager(user_stage, user_input, user_lang):
+def back_to_menu_manager(user_stage, user_input, user_lang):
     try:
         stage_buttons = storage.get_buttons_ids(user_stage)
         user_button_id = storage.get_button_id(user_input, user_lang)
@@ -75,6 +80,18 @@ def cancel_manager(user_stage, user_input, user_lang):
     if user_button_id == 'from_scratch' and  user_button_id  in stage_buttons:
         return True
     return False
+
+def begin_from_start(user_stage, user_input, user_lang):
+    try:
+        stage_buttons = storage.get_buttons_ids(user_stage)
+        user_button_id = storage.get_button_id(user_input, user_lang)
+    except:
+        return False
+    if user_button_id == 'begin_from_start' and  user_button_id  in stage_buttons:
+        return True
+    return False
+
+
 
 def language_change(user_input, user_lang):
     user_button_id = storage.get_button_id(user_input, user_lang)

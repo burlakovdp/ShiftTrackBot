@@ -30,7 +30,7 @@ def update_user_timezone(user_id, user_timezone):
     conn.commit()
     conn.close()
 
-def insert_summery_data(user_id, shift, message_counter_1, message_counter_2):
+def insert_summary_data(user_id, shift, message_counter_1, message_counter_2):
     day = pendulum.now("UTC").format("YYYY-MM-DD HH:mm:ss")
 
     conn = sqlite3.connect(DATABASE)
@@ -59,7 +59,10 @@ def read_user_language(user_id):
                 " WHERE user_id = ?", (user_id,))
     res = cur.fetchall()
     conn.close()
-    return res[0][0]
+    try:
+        return res[0][0]
+    except:
+        return False
 
 def read_user_timezone(user_id):
     conn = sqlite3.connect(DATABASE)
@@ -69,7 +72,10 @@ def read_user_timezone(user_id):
                 " WHERE user_id = ?", (user_id,))
     res = cur.fetchall()
     conn.close()
-    return res[0][0]
+    try:
+        return res[0][0]
+    except:
+        return False
 
 def update_user_language(user_id, user_language):
     conn = sqlite3.connect(DATABASE)

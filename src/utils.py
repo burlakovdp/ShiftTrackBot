@@ -3,9 +3,11 @@ import os
 import dotenv
 import pendulum
 import requests
+import re
+
 from telebot import types
 
-from src.managers import UserManager, storage
+from src.managers import UserManager, storage, StorageManager
 
 dotenv.load_dotenv()
 
@@ -77,7 +79,7 @@ def back_to_menu_manager(user_stage, user_input, user_lang):
         user_button_id = storage.get_button_id(user_input, user_lang)
     except:
         return False
-    if user_button_id == 'from_scratch' and  user_button_id  in stage_buttons:
+    if user_button_id == 'main_menu' and  user_button_id  in stage_buttons:
         return True
     return False
 
@@ -90,8 +92,6 @@ def begin_from_start(user_stage, user_input, user_lang):
     if user_button_id == 'begin_from_start' and  user_button_id  in stage_buttons:
         return True
     return False
-
-
 
 def language_change(user_input, user_lang):
     user_button_id = storage.get_button_id(user_input, user_lang)
@@ -107,7 +107,8 @@ def data_transformer(data, user_lang, user_timezone):
         utc_time = pendulum.parse(e[0])
         paris_date = utc_time.in_tz(user_timezone).format('DD/MM/YYYY')
         day = pendulum.from_format(paris_date, 'DD/MM/YYYY').format('dddd', locale=user_lang).title()
-        res.append((counter, paris_date, day, storage.get_button_name(user_lang, e[1])[2:], e[2], e[3]))
+        shift = re.sub(r'[^a-zA-Zа-яА-ЯёЁ]', '', storage.get_button_name(user_lang, e[1]))
+        res.append((counter, paris_date, day, shift, e[2], e[3]))
         counter += 1
     return res
 
@@ -121,8 +122,18 @@ def input_user_tz_checker(user_input):
             r.raise_for_status()
             tz = r.json()["results"][0]["timezone"]
             return tz
-        except requests.RequestException:
-           return False
-        except (KeyError, IndexError):
-            return False
+        except (requests.RequestException, KeyError, IndexError):
+            continue
     return False
+
+def input_digits_checker(user_input):
+    allowed_digits = StorageManager.get_buttons_range()
+    try:
+        if user_input.isdigit():
+            user_input = int(user_input)
+            if allowed_digits[0] <= user_input <= allowed_digits[1]:
+                return True
+            else:
+                return False
+    except:
+        return False

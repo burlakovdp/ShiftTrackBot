@@ -22,6 +22,7 @@ def init_stage(message):
     chat_data[chat_id] = user
     user.add_user_id(message.from_user.id)
     if database.read_user_timezone(user.get_user_id()) and database.read_user_language(user.get_user_id()):
+        user.add_data('language', database.read_user_language(user.get_user_id()))
         back_to_menu(message)
     else:
         user.push_stage('introduction_select_language_stage')
@@ -228,24 +229,38 @@ def counter_stage_1(message):
 
 @bot.message_handler(func=lambda message: u.stage_manager(u.safe_get(chat_data, message.chat.id, UserManager.get_stage),
                                                            message.text, 'counter_stage_2',
-                                                           u.safe_get(chat_data, message.chat.id, UserManager.get_language)))
+                                                           u.safe_get(chat_data, message.chat.id, UserManager.get_language),
+                                                          "input"))
 def counter_stage_2(message):
     chat_id = message.chat.id
     user = chat_data[chat_id]
+    if u.input_digits_checker(message.text):
+        user.add_data('counter_stage_1', int(message.text))
+    else:
+        markup = u.button_creator(user.get_stage(), user.get_language())
+        bot.send_message(chat_id, u.message_writer('counter_stage_error', user.get_language()))
+        bot.send_message(chat_id, u.message_writer(user.get_stage(), user.get_language()), reply_markup=markup)
+        return
     user.push_stage('counter_stage_2')
-    user.add_data('counter_stage_1', message.text)
     markup = u.button_creator(user.get_stage(), user.get_language())
     bot.send_message(chat_id, u.message_writer(user.get_stage(), user.get_language()), reply_markup=markup)
 
 
 @bot.message_handler(func=lambda message: u.stage_manager(u.safe_get(chat_data, message.chat.id, UserManager.get_stage),
                                                            message.text, 'check_stage',
-                                                           u.safe_get(chat_data, message.chat.id, UserManager.get_language)))
+                                                           u.safe_get(chat_data, message.chat.id, UserManager.get_language),
+                                                          "input"))
 def check_stage(message):
     chat_id = message.chat.id
     user = chat_data[chat_id]
+    if u.input_digits_checker(message.text):
+        user.add_data('counter_stage_2', int(message.text))
+    else:
+        markup = u.button_creator(user.get_stage(), user.get_language())
+        bot.send_message(chat_id, u.message_writer('counter_stage_error', user.get_language()))
+        bot.send_message(chat_id, u.message_writer(user.get_stage(), user.get_language()), reply_markup=markup)
+        return
     user.push_stage('check_stage')
-    user.add_data('counter_stage_2', message.text)
     markup = u.button_creator(user.get_stage(), user.get_language())
     bot.send_message(chat_id, u.message_writer(user.get_stage(), user.get_language()), reply_markup=markup)
     bot.send_message(chat_id, u.check_writer('check_stage_info',

@@ -35,7 +35,6 @@ def insert_summary_data(user_id, shift, message_counter_1, message_counter_2):
 
     conn = sqlite3.connect(DATABASE)
     cur = conn.cursor()
-    cur.execute("INSERT OR IGNORE INTO users (user_id) VALUES (?)", (user_id,))
     cur.execute("INSERT INTO class (user_id, shift, counter_amo, counter_tg, date) VALUES (?, ?, ?, ?, ?)",
                 (user_id, shift, message_counter_1, message_counter_2, day))
     conn.commit()

@@ -1,6 +1,8 @@
 from src.stack import Stack
 
 class StorageManager:
+    buttons_range = [0, 100]
+
     def __init__(self):
         self.buttons = {
             'en': {
@@ -18,12 +20,6 @@ class StorageManager:
                 'day': '☀️ Day',
                 'evening': '🌇 Evening',
                 'night': '🌙 Night',
-                'digits': [
-                    '0', '1', '2', '3', '4', '5', '6', '7', '8', '9',
-                    '10', '11', '12', '13', '14', '15', '16', '17',
-                    '18', '19', '20', '21', '22', '23', '24', '25',
-                    '26', '27', '28', '29', '30'
-                ],
                 'begin_from_start': 'Start over'
             },
             'ru': {
@@ -41,12 +37,6 @@ class StorageManager:
                 'day': '☀️ День',
                 'evening': '🌇 Вечер',
                 'night': '🌙 Ночь',
-                'digits': [
-                    '0', '1', '2', '3', '4', '5', '6', '7', '8', '9',
-                    '10', '11', '12', '13', '14', '15', '16', '17',
-                    '18', '19', '20', '21', '22', '23', '24', '25',
-                    '26', '27', '28', '29', '30'
-                ],
                 'begin_from_start': 'Начать с начала'
             }
         }
@@ -66,6 +56,7 @@ class StorageManager:
                 'shift_stage': '🕒 Choose your shift:',
                 'counter_stage_1': '💬 How many messages did you handle in Amo?',
                 'counter_stage_2': '✈️ And how many in Telegram chat?',
+                'counter_stage_error': 'Wrong input',
                 'check_stage': '👀 Let’s double-check — does everything look right?',
                 'approve_stage': '🎉 Awesome! Your data has been saved.',
                 'settings_stage': '⚙️ Here are your settings:',
@@ -97,6 +88,7 @@ class StorageManager:
                 'shift_stage': '🕒 Укажи смену:',
                 'counter_stage_1': '💬 Сколько сообщений было в Amo?',
                 'counter_stage_2': '✈️ А сколько сообщений в Telegram-чате?',
+                'counter_stage_error': 'Ошибка ввода',
                 'check_stage': '👀 Давай проверим — всё верно?',
                 'approve_stage': '🎉 Супер! Данные успешно сохранены.',
                 'settings_stage': '⚙️ Вот твои настройки:',
@@ -197,17 +189,17 @@ class StorageManager:
                 'message': 'shift_stage'
             },
             'counter_stage_1': {
-                'buttons': ['back', 'main_menu', 'digits'],
+                'buttons': ['back', 'main_menu'],
                 'transition': {
-                    'digits': 'counter_stage_2',
+                    'input': 'counter_stage_2',
                     'back': 'shift_stage',
                 },
                 'message': 'counter_stage_1'
             },
             'counter_stage_2': {
-                'buttons': ['back', 'main_menu', 'digits'],
+                'buttons': ['back', 'main_menu'],
                 'transition': {
-                    'digits': 'check_stage',
+                    'input': 'check_stage',
                     'back': 'counter_stage_1'
                 },
                 'message': 'counter_stage_2'
@@ -264,19 +256,22 @@ class StorageManager:
         buttons_ids = self.buttons[user_lang]
         res = None
         for button_id in buttons_ids:
-            if user_input in self.buttons[user_lang][button_id]:
+            if user_input == self.buttons[user_lang][button_id]:
                 res = button_id
         return res
 
     def get_transition_stage(self, user_stage, user_button_id):
         return self.stage[user_stage]['transition'][user_button_id]
 
+    @staticmethod
+    def get_buttons_range():
+        return StorageManager.buttons_range
+
     def get_pdf_head(self, language):
         return self.pdf_assets[language]['head']
 
     def get_pdf_title(self, language):
         return self.pdf_assets[language]['title']
-
 
 class UserManager:
     default_language = 'en'

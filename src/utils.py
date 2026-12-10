@@ -33,7 +33,8 @@ def tz_change_writer(user_stage, user_lang, user_tz):
 
 def introduction_check_writer(user_stage, user_lang, user_tz):
     template = storage.get_message(user_stage, user_lang)
-    return template.format(user_language=user_lang, timezone=user_tz, utc='UTC'+pendulum.now(user_tz).format('Z'))
+    id_language = user_lang + '_button'
+    return template.format(user_language=storage.get_button_name(user_lang, id_language), timezone=user_tz, utc='UTC'+pendulum.now(user_tz).format('Z'))
 
 def safe_get(chat_data, user_id, func):
     try:

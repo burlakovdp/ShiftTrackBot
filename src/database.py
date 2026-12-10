@@ -11,22 +11,26 @@ DATABASE = os.getenv('DB_PATH')
 def user_init(user_id, user_language, user_timezone):
     conn = sqlite3.connect(DATABASE)
     cur = conn.cursor()
-    cur.execute("INSERT INTO users (user_id, language, timezone) VALUES (?, ?, ?)", (user_id, user_language, user_timezone))
+    cur.execute("INSERT INTO users (user_id, language, timezone) "
+                "VALUES (?, ?, ?) "
+                "ON CONFLICT(user_id) DO UPDATE SET "
+                "language = excluded.language, "
+                "timezone = excluded.timezone",
+                (user_id, user_language, user_timezone),)
     conn.commit()
     conn.close()
-
-def read_user_id(user_id):
-    conn = sqlite3.connect(DATABASE)
-    cur = conn.cursor()
-    cur.execute("SELECT user_id FROM users WHERE user_id = ?", (user_id,))
-    res = cur.fetchall()
-    conn.close()
-    return res
 
 def update_user_timezone(user_id, user_timezone):
     conn = sqlite3.connect(DATABASE)
     cur = conn.cursor()
     cur.execute("UPDATE users SET timezone = ? WHERE user_id = ?", (user_timezone, user_id))
+    conn.commit()
+    conn.close()
+
+def update_user_language(user_id, user_language):
+    conn = sqlite3.connect(DATABASE)
+    cur = conn.cursor()
+    cur.execute("UPDATE users SET language = ? WHERE user_id = ?", (user_language, user_id))
     conn.commit()
     conn.close()
 
@@ -39,6 +43,14 @@ def insert_summary_data(user_id, shift, message_counter_1, message_counter_2):
                 (user_id, shift, message_counter_1, message_counter_2, day))
     conn.commit()
     conn.close()
+
+def read_user_id(user_id):
+    conn = sqlite3.connect(DATABASE)
+    cur = conn.cursor()
+    cur.execute("SELECT user_id FROM users WHERE user_id = ?", (user_id,))
+    res = cur.fetchall()
+    conn.close()
+    return res
 
 def read_summery_data(user_id):
     conn = sqlite3.connect(DATABASE)
@@ -76,10 +88,7 @@ def read_user_timezone(user_id):
     except:
         return False
 
-def update_user_language(user_id, user_language):
-    conn = sqlite3.connect(DATABASE)
-    cur = conn.cursor()
-    cur.execute("UPDATE users SET language = ? WHERE user_id = ?", (user_language, user_id))
-    conn.commit()
-    conn.close()
+
+
+
 

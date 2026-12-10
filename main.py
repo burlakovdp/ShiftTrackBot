@@ -21,8 +21,10 @@ def init_stage(message):
     user = UserManager()
     chat_data[chat_id] = user
     user.add_user_id(message.from_user.id)
-    if database.read_user_timezone(user.get_user_id()) and database.read_user_language(user.get_user_id()):
-        user.add_data('language', database.read_user_language(user.get_user_id()))
+    user_language = database.read_user_language(user.get_user_id())
+    user_timezone = database.read_user_timezone(user.get_user_id())
+    if user_timezone and user_language and user_language !='<null>' and user_timezone != '<null>':
+        user.add_data('language', user_language)
         back_to_menu(message)
     else:
         user.push_stage('introduction_select_language_stage')
@@ -109,7 +111,7 @@ def back(message):
     try:
         markup = u.button_creator(user.get_stage(), user.get_language())
     except:
-        markup = ''
+        markup = None
     bot.send_message(chat_id, u.message_writer(user.get_stage(), user.get_language()), reply_markup=markup)
 
 
@@ -286,9 +288,7 @@ def wrong_input_stage(message):
     chat_id = message.chat.id
     user = chat_data.get(chat_id)
     if isinstance(user, UserManager):
-        user.push_stage('wrong_input_stage')
-        bot.send_message(chat_id, u.message_writer(user.get_stage(), user.get_language()))
-        user.pop_stage()
+        bot.send_message(chat_id, u.message_writer('wrong_input_stage', user.get_language()))
         markup = u.button_creator(user.get_stage(), user.get_language())
         bot.send_message(chat_id, u.message_writer(user.get_stage(), user.get_language()), reply_markup=markup)
     else:

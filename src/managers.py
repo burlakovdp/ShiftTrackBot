@@ -142,8 +142,6 @@ class StorageManager:
                 'message': 'menu_stage'
             },
             'resume_stage': {
-                'buttons': None,
-                'next_stage': None,
                 'message': 'resume_stage'
             },
             'settings_stage': {
@@ -329,8 +327,7 @@ class UserManager:
         return self.stages.is_empty()
 
     def reset_to_stage(self, target_stage):
-        while self.get_size_stage() > 0:
-            self.pop_stage()
+        self.stages.clear()
         self.push_stage(target_stage)
 
     def print_stage(self):

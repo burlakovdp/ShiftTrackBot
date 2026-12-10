@@ -20,7 +20,7 @@ class StorageManager:
                 'day': '☀️ Day',
                 'evening': '🌇 Evening',
                 'night': '🌙 Night',
-                'begin_from_start': 'Start over'
+                'begin_from_start': '🔄 Start over'
             },
             'ru': {
                 'make_note': '📝 Сделать запись',
@@ -37,7 +37,7 @@ class StorageManager:
                 'day': '☀️ День',
                 'evening': '🌇 Вечер',
                 'night': '🌙 Ночь',
-                'begin_from_start': 'Начать с начала'
+                'begin_from_start': '🔄 Начать с начала'
             }
         }
 
@@ -56,7 +56,7 @@ class StorageManager:
                 'shift_stage': '🕒 Choose your shift:',
                 'counter_stage_1': '💬 How many messages did you handle in Amo?',
                 'counter_stage_2': '✈️ And how many in Telegram chat?',
-                'counter_stage_error': "😅 Oops, that doesn't look like a number. Try entering just digits please!",
+                'counter_stage_error': "😅 Oops, I didn't catch that. Please enter a number between 0 and 100!",
                 'check_stage': '👀 Let’s double-check — does everything look right?',
                 'approve_stage': '🎉 Awesome! Your data has been saved.',
                 'settings_stage': '⚙️ Here are your settings:',
@@ -88,7 +88,7 @@ class StorageManager:
                 'shift_stage': '🕒 Укажи смену:',
                 'counter_stage_1': '💬 Сколько сообщений было в Amo?',
                 'counter_stage_2': '✈️ А сколько сообщений в Telegram-чате?',
-                'counter_stage_error': '😅 Ой, это не очень похоже на число. Введи, пожалуйста, просто цифры!',
+                'counter_stage_error': '😅 Ой, я не совсем понял это число. Введи, пожалуйста, число от 0 до 100!',
                 'check_stage': '👀 Давай проверим — всё верно?',
                 'approve_stage': '🎉 Супер! Данные успешно сохранены.',
                 'settings_stage': '⚙️ Вот твои настройки:',

@@ -129,8 +129,7 @@ def back_to_menu(message):
 def resume_stage(message):
     chat_id = message.chat.id
     user = chat_data[chat_id]
-    user.push_stage('resume_stage')
-    bot.send_message(chat_id, u.message_writer(user.get_stage(), user.get_language()))
+    bot.send_message(chat_id, u.message_writer('resume_stage', user.get_language()))
 
     data = [storage.get_pdf_head(user.get_language())] + u.data_transformer(database.read_summery_data(user.get_user_id()),
                                                                             user.get_language(), database.read_user_timezone(user.get_user_id()))

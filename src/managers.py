@@ -56,7 +56,7 @@ class StorageManager:
                 'shift_stage': '🕒 Choose your shift:',
                 'counter_stage_1': '💬 How many messages did you handle in Amo?',
                 'counter_stage_2': '✈️ And how many in Telegram chat?',
-                'counter_stage_error': 'Wrong input',
+                'counter_stage_error': "😅 Oops, that doesn't look like a number. Try entering just digits please!",
                 'check_stage': '👀 Let’s double-check — does everything look right?',
                 'approve_stage': '🎉 Awesome! Your data has been saved.',
                 'settings_stage': '⚙️ Here are your settings:',
@@ -88,7 +88,7 @@ class StorageManager:
                 'shift_stage': '🕒 Укажи смену:',
                 'counter_stage_1': '💬 Сколько сообщений было в Amo?',
                 'counter_stage_2': '✈️ А сколько сообщений в Telegram-чате?',
-                'counter_stage_error': 'Ошибка ввода',
+                'counter_stage_error': '😅 Ой, это не очень похоже на число. Введи, пожалуйста, просто цифры!',
                 'check_stage': '👀 Давай проверим — всё верно?',
                 'approve_stage': '🎉 Супер! Данные успешно сохранены.',
                 'settings_stage': '⚙️ Вот твои настройки:',
@@ -238,10 +238,7 @@ class StorageManager:
             res = []
             for id_button in stage_buttons_id:
                 if id_button in all_buttons:
-                    if type(all_buttons[id_button]) == list:
-                        res.extend(all_buttons[id_button])
-                    else:
-                        res.append(all_buttons[id_button])
+                    res.append(all_buttons[id_button])
             return res
         except:
             return None

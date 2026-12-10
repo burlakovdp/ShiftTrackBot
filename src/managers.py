@@ -27,7 +27,7 @@ class StorageManager:
                 'resume': '📊 Сводка',
                 'approve': '✅ Да',
                 'back': '⬅️ Назад',
-                'main_menu': '🎅 Главное меню',
+                'main_menu': '🏠 Главное меню',
                 'settings': '⚙️ Настройки',
                 'lang_change': '🌐 Смена языка',
                 'tz_change': '🕒 Часовой пояс',

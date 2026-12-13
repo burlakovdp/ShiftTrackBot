@@ -9,84 +9,72 @@ from src import database, utils as u
 from src.managers import UserManager, storage
 from src.pdf_creator import pdf_creator
 
+from src.managers import BotConfig, UserFabric, UserStorage
+
 dotenv.load_dotenv()
 bot = telebot.TeleBot(os.getenv('TOKEN'))
 #telebot.logger.setLevel(logging.DEBUG)
 
+config = BotConfig()
+user_fabric = UserFabric(config)
+user_storage = UserStorage(user_fabric)
+
 chat_data = {}
 
 @bot.message_handler(commands=['start'])
-def init_stage(message):
-    chat_id = message.chat.id
-    user = UserManager()
-    chat_data[chat_id] = user
-    user.add_user_id(message.from_user.id)
-    user_language = database.read_user_language(user.get_user_id())
-    user_timezone = database.read_user_timezone(user.get_user_id())
-    if user_timezone and user_language and user_language !='<null>' and user_timezone != '<null>':
-        user.add_data('language', user_language)
-        back_to_menu(message)
-    else:
-        user.push_stage('introduction_select_language_stage')
-        user.add_data('language', UserManager.get_default_language())
-        markup = u.button_creator(user.get_stage(), user.get_language())
-        bot.send_message(chat_id, u.message_writer(user.get_stage(), user.get_language()), reply_markup=markup)
+def init_stage(m):
+    user = user_storage.get_or_create_user(m.from_user.id)
+    markup = u.button_creator(user.get_stage(), user.language)
+    bot.send_message(user.id, u.message_writer(user.get_stage(), user.language), reply_markup=markup)
 
 @bot.message_handler(func=lambda message: u.begin_from_start(u.safe_get(chat_data, message.chat.id, UserManager.get_stage),
                                                                  message.text, u.safe_get(chat_data, message.chat.id, UserManager.get_language)))
-def begin_from_start(message):
-    chat_id = message.chat.id
-    user = chat_data[chat_id]
+def begin_from_start(m):
+    user = user_storage.get_or_create_user(m.from_user.id)
     user.reset_to_stage('introduction_select_language_stage')
-    markup = u.button_creator(user.get_stage(), user.get_language())
-    bot.send_message(chat_id, u.message_writer(user.get_stage(), user.get_language()), reply_markup=markup)
+    markup = u.button_creator(user.get_stage(), user.language)
+    bot.send_message(user.id, u.message_writer(user.get_stage(), user.language), reply_markup=markup)
 
 
 @bot.message_handler(func=lambda message: u.stage_manager(u.safe_get(chat_data, message.chat.id, UserManager.get_stage),
                                                           message.text, 'introduction_select_timezone_stage',
-                                                          u.safe_get(chat_data, message.chat.id, UserManager.get_language),))
-def introduction_select_timezone_stage(message):
-    chat_id = message.chat.id
-    user = chat_data[chat_id]
-
-    language = u.language_change(message.text, user.get_language())
-    user.add_data('language', language)
-
+                                                          u.safe_get(chat_data, message.chat.id, UserManager.get_language)))
+def introduction_select_timezone_stage(m):
+    user = user_storage.get_or_create_user(m.from_user.id)
+    language = u.language_change(message.text, user.language)
+    user.language = language
     user.push_stage('introduction_select_timezone_stage')
-    bot.send_message(chat_id, u.message_writer(user.get_stage(), user.get_language()), reply_markup=types.ReplyKeyboardRemove())
+    bot.send_message(user.id, u.message_writer(user.get_stage(),  user.language), reply_markup=types.ReplyKeyboardRemove())
 
 
 @bot.message_handler(func=lambda message: u.stage_manager(u.safe_get(chat_data, message.chat.id, UserManager.get_stage),
                                                           message.text, 'introduction_check_stage',
                                                           u.safe_get(chat_data, message.chat.id, UserManager.get_language),
                                                           'input'))
-def introduction_check_stage(message):
-    chat_id = message.chat.id
-    user = chat_data[chat_id]
+def introduction_check_stage(m):
+    user = user_storage.get_or_create_user(m.from_user.id)
 
-    user_tz = u.input_user_tz_checker(message.text)
+    user_tz = u.input_user_tz_checker(m.text)
     if user_tz:
-        user.add_data('timezone', user_tz)
+        user.timezone = user_tz
     else:
-        bot.send_message(chat_id, u.message_writer('tz_change_stage_error', user.get_language()))
+        bot.send_message(chat_id, u.message_writer('tz_change_stage_error', user.language))
         return
     user.push_stage('introduction_check_stage')
-    markup = u.button_creator(user.get_stage(), user.get_language())
-    bot.send_message(chat_id, u.message_writer(user.get_stage(), user.get_language()), reply_markup=markup)
-    bot.send_message(chat_id, u.introduction_check_writer('introduction_check_stage_info', user.get_language(), user.get_data('timezone')))
+    markup = u.button_creator(user.get_stage(), user.language)
+    bot.send_message(chat_id, u.message_writer(user.get_stage(), user.language), reply_markup=markup)
+    bot.send_message(chat_id, u.introduction_check_writer('introduction_check_stage_info', user.language, user.timezone))
 
 
 @bot.message_handler(func=lambda message: u.stage_manager(u.safe_get(chat_data, message.chat.id, UserManager.get_stage),
                                                           message.text, 'introduction_confirming_stage',
                                                           u.safe_get(chat_data, message.chat.id, UserManager.get_language)))
-def introduction_confirming_stage(message):
-    chat_id = message.chat.id
-    user = chat_data[chat_id]
+def introduction_confirming_stage(m):
+    user = user_storage.get_or_create_user(m.from_user.id)
     user.push_stage('introduction_confirming_stage')
-    database.user_init(user.get_user_id(), user.get_language(), user.get_data('timezone'))
-    bot.send_message(chat_id, u.message_writer(user.get_stage(), user.get_language()))
+    database.user_init(user.get_user_id(), user.language, user.timezone)
+    bot.send_message(chat_id, u.message_writer(user.get_stage(), user.language))
     back_to_menu(message)
-
 
 
 @bot.message_handler(func=lambda message: u.stage_manager(u.safe_get(chat_data, message.chat.id, UserManager.get_stage),

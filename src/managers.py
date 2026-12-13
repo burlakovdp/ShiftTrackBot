@@ -1,3 +1,4 @@
+from src import database
 from src.stack import Stack
 
 class StorageManager:
@@ -332,5 +333,69 @@ class UserManager:
 
     def print_stage(self):
         print(self.get_stage())
+
+
+class BotConfig:
+    def __init__(self):
+        self.default_language = 'en'
+        self.default_timezone = 'Europe/Paris'
+        self.all_languages = ['ru', 'en']
+
+class User:
+    def __init__(self):
+        self.id = None
+        self.stage = Stack()
+        self.language = None
+        self.timezone = None
+        self.answers = {}
+
+    def add_answer(self, key, answer):
+        self.answers[key] = answer
+
+    def push_stage(self, stage):
+        self.stage.push(stage)
+
+    def get_stage(self):
+        return self.stage.top()
+
+    def set_to_stage(self, target_stage):
+        self.stage.clear()
+        self.push_stage(target_stage)
+
+
+class UserFabric:
+    def __init__(self, bot_config):
+        self.bot_config = bot_config
+
+    def create_new_user(self, user_id):
+        user = User()
+        user.id = user_id
+        user_language = database.read_user_language(user.id)
+        user_timezone = database.read_user_timezone(user.id)
+        if user_language is None or user_timezone is None:
+            user.language = self.bot_config.default_language
+            user.timezone = self.bot_config.default_timezone
+            user.push_stage('introduction_select_language_stage')
+        else:
+            user.language = user_language
+            user.timezone = user_timezone
+            user.push_stage('menu_stage')
+        return user
+
+class UserStorage:
+    def __init__(self, user_fabric):
+        self.storage = {}
+        self.user_fabric = user_fabric
+
+    def add_user(self, user_id, user):
+        self.storage[user_id] = user
+
+    def get_or_create_user(self, user_id):
+        user = self.storage.get(user_id)
+        if user is None:
+            self.add_user(user_id, self.user_fabric.create_new_user(user_id))
+            return self.storage.get(user_id)
+        else:
+            return user
 
 storage = StorageManager()

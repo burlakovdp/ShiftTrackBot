@@ -44,13 +44,16 @@ def insert_summary_data(user_id, shift, message_counter_1, message_counter_2):
     conn.commit()
     conn.close()
 
-def read_user_id(user_id):
-    conn = sqlite3.connect(DATABASE)
-    cur = conn.cursor()
-    cur.execute("SELECT user_id FROM users WHERE user_id = ?", (user_id,))
-    res = cur.fetchall()
-    conn.close()
-    return res
+# def read_user_id(user_id):
+#     conn = sqlite3.connect(DATABASE)
+#     cur = conn.cursor()
+#     cur.execute("SELECT user_id FROM users WHERE user_id = ?", (user_id,))
+#     res = cur.fetchall()
+#     conn.close()
+#     if not res:
+#         return None
+#     else:
+#         return res
 
 def read_summery_data(user_id):
     conn = sqlite3.connect(DATABASE)
@@ -60,7 +63,10 @@ def read_summery_data(user_id):
                 " WHERE user_id = ?", (user_id,))
     res = cur.fetchall()
     conn.close()
-    return res
+    if not res:
+        return None
+    else:
+        return res
 
 def read_user_language(user_id):
     conn = sqlite3.connect(DATABASE)
@@ -68,12 +74,12 @@ def read_user_language(user_id):
     cur.execute("SELECT language "
                 "FROM users"
                 " WHERE user_id = ?", (user_id,))
-    res = cur.fetchall()
+    res = cur.fetchone()
     conn.close()
-    try:
-        return res[0][0]
-    except:
-        return False
+    if res is None:
+        return None
+    else:
+        return res[0]
 
 def read_user_timezone(user_id):
     conn = sqlite3.connect(DATABASE)
@@ -81,12 +87,12 @@ def read_user_timezone(user_id):
     cur.execute("SELECT timezone "
                 "FROM users"
                 " WHERE user_id = ?", (user_id,))
-    res = cur.fetchall()
+    res = cur.fetchone()
     conn.close()
-    try:
-        return res[0][0]
-    except:
-        return False
+    if res is None:
+        return None
+    else:
+        return res[0]
 
 
 

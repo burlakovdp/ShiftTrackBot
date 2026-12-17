@@ -1,0 +1,62 @@
+{
+  "en": {
+    "stage_messages": {
+      "introduction_select_language_stage": "👋 Welcome! First, choose your preferred language:",
+      "introduction_select_timezone_stage": "🏙️ Great! Which city are you in? Type its name so I can set your timezone:",
+      "introduction_check_stage": "👀 Let’s double-check — does everything look right?",
+      "introduction_confirming_stage": "🎉 All set! Your profile is ready.",
+      "menu_stage": "🧭 What would you like to do?",
+      "resume_stage": "📊 Here is your summary:",
+      "shift_stage": "🕒 Choose your shift:",
+      "counter_stage_1": "💬 How many messages did you handle in Amo?",
+      "counter_stage_2": "✈️ And how many in Telegram chat?",
+      "check_stage": "👀 Let’s double-check — does everything look right?",
+      "approve_stage": "🎉 Awesome! Your data has been saved.",
+      "settings_stage": "⚙️ Here are your settings:",
+      "language_choose_stage": "🌐 Which language do you prefer?",
+      "language_change_stage": "✅ Done! Language updated.",
+      "tz_input_stage": "🏙️ Which city are you in? Type its name:"
+    },
+    "verification_messages": {
+      "introduction_check_stage_info": "🌐 Language: {user_language}\n\n🕒 Timezone: {timezone} ({utc})",
+      "tz_change_stage_validation": "✅ Done! Timezone set to {timezone} ({utc}).",
+      "check_stage_info": "👤 User: @{username}\n\n🕒 Shift: {shift}\n\n💬 Amo: {amo}\n\n✈️ Telegram: {tg}"
+    },
+    "error_messages": {
+      "counter_stage_error": "😅 Oops, I didn't catch that. Please enter a number between 0 and 100!",
+      "tz_change_stage_error": "🤔 Hmm, I couldn’t find that city. Try entering it again or pick a larger city nearby!",
+      "wrong_input_stage": "🤔 Hmm, I didn’t quite get that. Could you try entering it again?",
+      "wrong_input_stage_no_start": "👋 Looks like we haven’t started yet! Type /start to begin.",
+      "unknown_error": "⚠️ Something went wrong on our side. Please try again or contact the administrator."    }
+  },
+  "ru": {
+    "stage_messages": {
+      "introduction_select_language_stage": "👋 Привет! Для начала выбери удобный язык:",
+      "introduction_select_timezone_stage": "🏙️ Отлично! Из какого ты города? Напиши его название, чтобы я настроил часовой пояс:",
+      "introduction_check_stage": "👀 Давай проверим — всё верно?",
+      "introduction_confirming_stage": "🎉 Всё готово! Профиль настроен.",
+      "menu_stage": "🧭 Выбери нужное действие:",
+      "resume_stage": "📊 Вот твоя сводка:",
+      "shift_stage": "🕒 Укажи смену:",
+      "counter_stage_1": "💬 Сколько сообщений было в Amo?",
+      "counter_stage_2": "✈️ А сколько сообщений в Telegram-чате?",
+      "check_stage": "👀 Давай проверим — всё верно?",
+      "approve_stage": "🎉 Супер! Данные успешно сохранены.",
+      "settings_stage": "⚙️ Вот твои настройки:",
+      "language_choose_stage": "🌐 Какой язык тебе удобнее?",
+      "language_change_stage": "✅ Готово! Язык изменён.",
+      "tz_input_stage": "🏙️ Из какого ты города? Напиши его название:"
+    },
+    "verification_messages": {
+      "introduction_check_stage_info": "🌐 Язык: {user_language}\n\n🕒 Часовой пояс: {timezone} ({utc})",
+      "tz_change_stage_validation": "✅ Готово! Часовой пояс установлен: {timezone} ({utc}).",
+      "check_stage_info": "👤 Пользователь: @{username}\n\n🕒 Смена: {shift}\n\n💬 Amo: {amo}\n\n✈️ Telegram: {tg}"
+    },
+    "error_messages": {
+      "counter_stage_error": "😅 Ой, я не совсем понял это число. Введи, пожалуйста, число от 0 до 100!",
+      "tz_change_stage_error": "🤔 Хм, не удалось найти такой город. Попробуй ввести ещё раз или укажи ближайший крупный город!",
+      "wrong_input_stage": "🤔 Хм, кажется, что-то пошло не так. Попробуй ввести ещё раз!",
+      "wrong_input_stage_no_start": "👋 Похоже, мы ещё не начали! Напиши /start, чтобы запустить бота.",
+      "unknown_error": "⚠️ Что-то пошло не так с нашей стороны. Попробуй ещё раз или свяжись с администратором."    }
+  }
+}

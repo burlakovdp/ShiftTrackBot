@@ -4,21 +4,28 @@ import dotenv
 import pendulum
 import requests
 import re
+import json
 
 from telebot import types
 
-from src.managers import UserManager, storage, StorageManager
+#from src.managers import storage, StorageManager
+
 
 dotenv.load_dotenv()
 
-def button_creator(user_stage, user_lang):
+def load_json(file_path):
+    with open(file_path, 'r', encoding="utf-8") as file:
+        return json.load(file)
+    return None
+
+def button_creator(user):
     markup = types.ReplyKeyboardMarkup(resize_keyboard=True, row_width=2)
-    layout = storage.get_buttons_names(user_stage, user_lang)
+    layout = storage.get_buttons_names(user.get_stage(), user.language)
     buttons = [button for button in layout]
     return markup.add(*buttons)
 
-def message_writer(user_stage, user_lang):
-    res = storage.get_message(user_stage, user_lang)
+def message_writer(user):
+    res = storage.get_message(user.get_stage(), user.language)
     if res is None:
         return ''
     return res
@@ -43,7 +50,12 @@ def safe_get(chat_data, user_id, func):
         return None
 
 #TODO Переписать три функции в одну, так как они повторяют друг друга
-def stage_manager(user_stage, user_input, handler_stage, user_lang, mode='buttons'):
+def stage_manager(user, user_input, handler_stage, mode='buttons'):
+    try:
+        user_lang = user.language
+        user_stage = user.get_stage()
+    except AttributeError:
+        return False
     #print(user_input, user_stage, handler_stage, user_lang, mode)
     if mode == 'buttons':
         try:
@@ -84,14 +96,17 @@ def back_to_menu_manager(user_stage, user_input, user_lang):
         return True
     return False
 
-def begin_from_start(user_stage, user_input, user_lang):
+def begin_from_start(user, user_input):
     try:
+        user_stage = user.get_stage()
+        user_lang = user.language
         stage_buttons = storage.get_buttons_ids(user_stage)
         user_button_id = storage.get_button_id(user_input, user_lang)
     except:
         return False
-    if user_button_id == 'begin_from_start' and  user_button_id  in stage_buttons:
+    if user_button_id == 'begin_from_start' and user_button_id in stage_buttons:
         return True
+    print('ICI')
     return False
 
 def language_change(user_input, user_lang):
@@ -114,7 +129,7 @@ def data_transformer(data, user_lang, user_timezone):
     return res
 
 def input_user_tz_checker(user_input):
-    for language in UserManager.get_all_languages():
+    for language in config.all_languages:
         try:
             r = requests.get(
                 os.getenv('GEOCODING_URL'),

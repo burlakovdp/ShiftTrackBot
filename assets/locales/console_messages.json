@@ -1,0 +1,5 @@
+{
+  "alerts" : {
+    "AE" : "Alert at @{place} with code error @{code_error}"
+  }
+}

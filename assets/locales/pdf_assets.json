@@ -1,0 +1,10 @@
+{
+  "en": {
+    "head": ["#", "Date", "Day", "Shift", "Amo", "Telegram chat"],
+    "title": "Summary"
+  },
+  "ru": {
+    "head": ["#", "Дата", "День", "Смена", "Амо", "Telegram-чат"],
+    "title": "Сводка"
+  }
+}

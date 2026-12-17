@@ -1,0 +1,36 @@
+{
+  "en": {
+    "make_note": "📝 Add note",
+    "resume": "📊 Summary",
+    "approve": "✅ Yes",
+    "back": "⬅️ Back",
+    "main_menu": "🏠 Main menu",
+    "settings": "⚙️ Settings",
+    "lang_change": "🌐 Change language",
+    "tz_change": "🕒 Change timezone",
+    "ru_button": "🇷🇺 Русский",
+    "en_button": "🇬🇧 English",
+    "morning": "🌅 Morning",
+    "day": "☀️ Day",
+    "evening": "🌇 Evening",
+    "night": "🌙 Night",
+    "begin_from_start": "🔄 Start over"
+  },
+  "ru": {
+    "make_note": "📝 Сделать запись",
+    "resume": "📊 Сводка",
+    "approve": "✅ Да",
+    "back": "⬅️ Назад",
+    "main_menu": "🏠 Главное меню",
+    "settings": "⚙️ Настройки",
+    "lang_change": "🌐 Смена языка",
+    "tz_change": "🕒 Часовой пояс",
+    "ru_button": "🇷🇺 Русский",
+    "en_button": "🇬🇧 English",
+    "morning": "🌅 Утро",
+    "day": "☀️ День",
+    "evening": "🌇 Вечер",
+    "night": "🌙 Ночь",
+    "begin_from_start": "🔄 Начать с начала"
+  }
+}

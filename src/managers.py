@@ -1,129 +1,17 @@
-import inspect
+import os
+
+import dotenv
+import pendulum
+import requests
+import re
 import json
 
 from telebot import types
+
 from src import utils as u
 
 from src import database
 from src.stack import Stack
-
-class StorageManager:
-    buttons_range = [0, 100]
-
-    def __init__(self):
-
-        self.stage = {
-            'introduction_select_language_stage':{
-                'buttons': ['ru_button', 'en_button'],
-                'transition': {
-                    'ru_button': 'introduction_select_timezone_stage',
-                    'en_button': 'introduction_select_timezone_stage'
-                },
-                'message': 'introduction_select_language_stage'
-            },
-            'introduction_select_timezone_stage':{
-                'transition': {
-                    'input': 'introduction_check_stage'
-                }
-            },
-            'introduction_check_stage':{
-                'buttons': ['approve', 'begin_from_start'],
-                'transition': {
-                    'approve': 'introduction_confirming_stage',
-                    'begin_from_start': 'introduction_select_language_stage'
-                }
-            },
-            'introduction_confirming_stage':{
-                'message': 'introduction_confirming_stage'
-            },
-            'menu_stage': {
-                'buttons': ['make_note', 'resume', 'settings'],
-                'transition': {
-                    'make_note': 'shift_stage',
-                    'resume': 'resume_stage',
-                    'settings': 'settings_stage'
-                },
-                'message': 'menu_stage'
-            },
-            'resume_stage': {
-                'message': 'resume_stage'
-            },
-            'settings_stage': {
-                'buttons': ['lang_change', 'tz_change', 'back'],
-                'transition': {
-                    'lang_change': 'language_choose_stage',
-                    'tz_change': 'tz_input_stage'
-                },
-                'message': 'settings_stage'
-            },
-            'tz_input_stage':{
-                'buttons': ['back'],
-                'message': 'tz_input_stage',
-                'transition': {
-                    'input': 'tz_change_stage'
-                }
-            },
-            'tz_change_stage':{
-                'buttons': None,
-                'message': 'tz_change_stage',
-            },
-            'language_choose_stage': {
-                'buttons': ['ru_button', 'en_button', 'back'],
-                'transition': {
-                    'ru_button': 'language_change_stage',
-                    'en_button': 'language_change_stage'
-                },
-                'message': 'language_choose_stage'
-            },
-            'language_change_stage':{
-                'buttons': None,
-                'message': 'language_change_stage'
-            },
-            'shift_stage': {
-                'buttons': ['morning', 'day', 'evening', 'night', 'back', 'main_menu'],
-                'transition' : {
-                    'morning': 'counter_stage_1',
-                    'day': 'counter_stage_1',
-                    'evening': 'counter_stage_1',
-                    'night': 'counter_stage_1',
-                    'back': 'menu_stage'
-                },
-                'message': 'shift_stage'
-            },
-            'counter_stage_1': {
-                'buttons': ['back', 'main_menu'],
-                'transition': {
-                    'input': 'counter_stage_2',
-                    'back': 'shift_stage',
-                },
-                'message': 'counter_stage_1'
-            },
-            'counter_stage_2': {
-                'buttons': ['back', 'main_menu'],
-                'transition': {
-                    'input': 'check_stage',
-                    'back': 'counter_stage_1'
-                },
-                'message': 'counter_stage_2'
-            },
-            'check_stage': {
-                'buttons': ['back','main_menu', 'approve'],
-                'transition' : {
-                    'approve': 'approve_stage'
-                },
-                'message': 'check_stage'
-            },
-            'approve_stage' : {
-                'buttons': None,
-                'message': 'approve_stage'
-            }
-        }
-
-    def get_pdf_head(self, language):
-        return self.pdf_assets[language]['head']
-
-    def get_pdf_title(self, language):
-        return self.pdf_assets[language]['title']
 
 class BotConfig:
     def __init__(self):
@@ -144,16 +32,14 @@ class StateMachine:
         try:
             user_lang = user.language
             user_stage = st.get_object(user.get_stage())
-            #print(user_lang, user_stage)
+            #(user_lang, user_stage)
         except AttributeError:
             return False
         if mode == 'buttons':
             try:
-                print('0')
                 user_button_id = user_stage.get_button_id(user_input, user_lang)
-                print('1')
+                #('user_button_id ->', user_button_id)
                 next_user_stage = user_stage.get_transition_stage(user_button_id)
-                print(user_button_id, next_user_stage, stage.name)
                 if (next_user_stage == stage.name) and (next_user_stage is not None):
                     return True
             except:
@@ -175,8 +61,8 @@ class Stage:
         self.config = bot_config
 
     @classmethod
-    def setup(cls, config):
-        cls.all_buttons = u.load_json(config.stage_buttons_path)
+    def setup(cls, conf):
+        cls.all_buttons = u.load_json(conf.stage_buttons_path)
 
     @classmethod
     def button_creator(cls, user_language):
@@ -205,7 +91,7 @@ class Stage:
     @classmethod
     def get_button_id(cls, user_input, user_language):
         res = None
-        for button_id in cls.buttons:
+        for button_id in cls.all_buttons[user_language]:
             if user_input == cls.all_buttons[user_language][button_id]:
                 res = button_id
         return res
@@ -266,6 +152,115 @@ class Menu(Stage):
     }
     message = ['menu_stage']
 
+class Resume(Stage):
+    name = 'resume_stage'
+    message = ['resume_stage']
+
+    def data_transformer(self, data, user_lang, user_timezone):
+        res = []
+        counter = 1
+        for e in data[::-1]:
+            utc_time = pendulum.parse(e[0])
+            paris_date = utc_time.in_tz(user_timezone).format('DD/MM/YYYY')
+            day = pendulum.from_format(paris_date, 'DD/MM/YYYY').format('dddd', locale=user_lang).title()
+            #print('e ->', e)
+            #print(self.get_button_name(user_lang, e[1]))
+            shift = re.sub(r'[^a-zA-Zа-яА-ЯёЁ]', '', self.get_button_name(user_lang, e[1]))
+            #print('ICI!')
+            res.append((counter, paris_date, day, shift, e[2], e[3]))
+            counter += 1
+        return res
+
+class SettingsStage(Stage):
+    name = 'settings_stage'
+    buttons = ['lang_change', 'tz_change', 'back']
+    transition = {
+        'lang_change': 'language_choose_stage',
+        'tz_change': 'tz_input_stage',
+        'back': 'back'
+    }
+    message = ['settings_stage']
+
+class TzInput(Stage):
+    name = 'tz_input_stage'
+    buttons = ['back']
+    transition = {
+        'input': 'tz_change_stage',
+        'back': 'back'
+    }
+    message = ['tz_input_stage']
+
+class TzChange(Stage):
+    name = 'tz_change_stage'
+    message = ['tz_change_stage']
+
+class LanguageChoose(Stage):
+    name = 'language_choose_stage'
+    buttons = ['ru_button', 'en_button', 'back']
+    transition = {
+        'ru_button': 'language_change_stage',
+        'en_button': 'language_change_stage',
+        'back': 'back'
+    }
+    message = ['language_choose_stage']
+
+class LanguageChange(Stage):
+    name = 'language_change_stage'
+    message = ['language_change_stage']
+
+class Shift(Stage):
+    name = 'shift_stage'
+    buttons = ['morning', 'day', 'evening', 'night', 'back', 'main_menu']
+    transition = {
+        'morning': 'counter_stage_1',
+        'day': 'counter_stage_1',
+        'evening': 'counter_stage_1',
+        'night': 'counter_stage_1',
+        'back': 'back',
+        'main_menu': 'back_to_menu'
+    }
+    message = ['shift_stage']
+
+class Counter1(Stage):
+    name = 'counter_stage_1'
+    buttons = ['back', 'main_menu']
+    transition = {
+        'input': 'counter_stage_2',
+        'back': 'back',
+        'main_menu': 'back_to_menu'
+    }
+    message = ['counter_stage_1']
+
+class Counter2(Stage):
+    name = 'counter_stage_2'
+    buttons = ['back', 'main_menu']
+    transition = {
+        'input': 'check_stage',
+        'back': 'back',
+        'main_menu': 'back_to_menu'
+    }
+    message = ['counter_stage_2']
+
+class Check(Stage):
+    name = 'check_stage'
+    buttons = ['back','main_menu', 'approve']
+    transition = {
+        'approve': 'approve_stage',
+        'main_menu': 'back_to_menu',
+        'back': 'back'
+    }
+    message = ['check_stage']
+
+class Approve(Stage):
+    name = 'approve_stage'
+    message = ['approve_stage']
+
+class BackToMenu(Stage):
+    name = 'back_to_menu'
+
+class Back(Stage):
+    name = 'back'
+
 class User:
     def __init__(self):
         self.id = None
@@ -288,7 +283,10 @@ class User:
         self.push_stage(target_stage)
 
     def pop_stage(self):
-        return self.stages.pop()
+        return self.stage.pop()
+
+    def get_answer(self, key):
+        return self.answers[key]
 
 class UserFabric:
     def __init__(self, bot_config):
@@ -368,4 +366,10 @@ class MessageBuilder:
 
     def console_alert(self, code_error, place):
         template = self.console_messages.get('alerts').get(code_error)
-        #print(template.fotmat(place=place, code_error=code_error))
+        #(template.fotmat(place=place, code_error=code_error))
+
+    def get_pdf_head(self, user_language):
+        return self.pdf_assets[user_language]['head']
+
+    def get_pdf_title(self, user_language):
+        return self.pdf_assets[user_language]['title']

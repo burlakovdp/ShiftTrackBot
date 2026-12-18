@@ -7,6 +7,7 @@ import pendulum
 from telebot import types
 
 from src import database, utils as u
+from src.pdf_creator import pdf_creator
 
 from src.managers import (
     UserFabric,
@@ -15,7 +16,7 @@ from src.managers import (
     BotConfig,
     Stage,
     StageStorage,
-    StateMachine, User,
+    StateMachine
 )
 
 dotenv.load_dotenv()
@@ -30,7 +31,7 @@ us = UserStorage(user_fabric)
 st = StageStorage(config)
 st.setup()
 sm = StateMachine()
-#print(st.storage)
+
 
 @bot.message_handler(commands=['start'])
 def init_stage(m):
@@ -42,7 +43,6 @@ def init_stage(m):
 @bot.message_handler(func=lambda m: sm.entrance(us.get_user(m.from_user.id),
                                                  st.get_object('begin_from_start'), m.text, st))
 def begin_from_start(m):
-    print('YES')
     user = us.get_user(m.from_user.id)
     user.set_to_stage('introduction_select_language_stage')
     stage = st.get_object(user.get_stage())
@@ -72,16 +72,12 @@ def introduction_check_stage(m):
         bot.send_message(user.id, mb.build_stage_error('tz_change_stage_error', user.language))
         return
     user.push_stage('introduction_check_stage')
-    print('valid')
-    print(user.get_stage())
     stage = st.get_object(user.get_stage())
     markup = stage.button_creator(user.language)
     bot.send_message(user.id, mb.build_stage_message(user), reply_markup=markup)
-    print(user.get_stage())
-    user_data = {'user_language': user.language, 'timezone': user.timezone, 'utc':'UTC'+pendulum.now(user.timezone).format('Z')}
+    user_data = {'user_language': stage.get_button_name(user.language, user.language+'_button'), 'timezone': user.timezone, 'utc':'UTC'+pendulum.now(user.timezone).format('Z')}
 
     bot.send_message(user.id, mb.build_verification_message('introduction_check_stage_info', user.language, user_data))
-    print(user.get_stage())
 
 @bot.message_handler(func=lambda m: sm.entrance(us.get_user(m.from_user.id),
     st.get_object('introduction_confirming_stage'), m.text, st))
@@ -90,7 +86,6 @@ def introduction_confirming_stage(m):
     user.push_stage('introduction_confirming_stage')
     database.user_init(user.id, user.language, user.timezone)
     bot.send_message(user.id,  mb.build_stage_message(user))
-    print('ICI')
     back_to_menu(m)
 
 
@@ -99,23 +94,26 @@ def introduction_confirming_stage(m):
 def menu_stage(m):
     user = us.get_user(m.from_user.id)
     user.push_stage('menu_stage')
+    stage = st.get_object(user.get_stage())
     markup = stage.button_creator(user.language)
     bot.send_message(user.id, mb.build_stage_message(user), reply_markup=markup)
 
 
-# @bot.message_handler(func=lambda message: u.back_manager(us.get_user(message.from_user.id)))
-# def back(message):
-#     chat_id = message.chat.id
-#     user = chat_data[chat_id]
-#     user.pop_stage()
-#     try:
-#         markup = u.button_creator(user.get_stage(), user.get_language())
-#     except:
-#         markup = None
-#     bot.send_message(chat_id, u.message_writer(user.get_stage(), user.get_language()), reply_markup=markup)
+@bot.message_handler(func=lambda m: sm.entrance(us.get_user(m.from_user.id),
+    st.get_object('back'), m.text, st))
+def back(m):
+    user = us.get_user(m.from_user.id)
+    user.pop_stage()
+    stage = st.get_object(user.get_stage())
+    try:
+        markup = stage.button_creator(user.language)
+    except:
+        markup = None
+    bot.send_message(user.id, mb.build_stage_message(user), reply_markup=markup)
 
 
-@bot.message_handler(func=lambda m: False)
+@bot.message_handler(func=lambda m: sm.entrance(us.get_user(m.from_user.id),
+    st.get_object('back_to_menu'), m.text, st))
 def back_to_menu(m):
     user = us.get_user(m.from_user.id)
     user.set_to_stage('menu_stage')
@@ -124,163 +122,149 @@ def back_to_menu(m):
     bot.send_message(user.id, mb.build_stage_message(user), reply_markup=markup)
 
 
-# @bot.message_handler(func=lambda message: u.stage_manager(us.get_user(message.from_user.id)),
-#                                                           message.text, 'resume_stage',
-#                                     )))
-# def resume_stage(message):
-#     chat_id = message.chat.id
-#     user = chat_data[chat_id]
-#     bot.send_message(chat_id, u.message_writer('resume_stage', user.get_language()))
-#
-#     data = [storage.get_pdf_head(user.get_language())] + u.data_transformer(database.read_summery_data(user.get_user_id()),
-#                                                                             user.get_language(), database.read_user_timezone(user.get_user_id()))
-#
-#     file_path = pdf_creator(user.get_user_id(), storage.get_pdf_title(user.get_language()),data)
-#
-#     with open(file_path, "rb") as pdf_file:
-#         bot.send_document(chat_id, pdf_file)
-#     back_to_menu(message)
-#
-#
-# @bot.message_handler(func=lambda message: u.stage_manager(us.get_user(message.from_user.id)),
-#                                                           message.text, 'settings_stage',
-#                                     )))
-# def settings_stage(message):
-#     chat_id = message.chat.id
-#     user = chat_data[chat_id]
-#     user.push_stage('settings_stage')
-#     markup = u.button_creator(user.get_stage(), user.get_language())
-#     bot.send_message(chat_id, u.message_writer(user.get_stage(), user.get_language()), reply_markup=markup)
-#
-#
-# @bot.message_handler(func=lambda message: u.stage_manager(us.get_user(message.from_user.id)),
-#                                                           message.text, 'tz_input_stage',
-#                                     )))
-# def tz_input_stage(message):
-#     chat_id = message.chat.id
-#     user = chat_data[chat_id]
-#     user.push_stage('tz_input_stage')
-#     markup = u.button_creator(user.get_stage(), user.get_language())
-#     bot.send_message(chat_id, u.message_writer(user.get_stage(), user.get_language()), reply_markup=markup)
-#
-# @bot.message_handler(func=lambda message: u.stage_manager(us.get_user(message.from_user.id)),
-#                                                           message.text, 'tz_change_stage',
-#                                     ),
-#                                                           'input'))
-# def tz_change_stage(message):
-#     chat_id = message.chat.id
-#     user = chat_data[chat_id]
-#     user.push_stage('tz_change_stage')
-#     user_tz = u.input_user_tz_checker(message.text)
-#     if user_tz:
-#         database.update_user_timezone(user.get_user_id(), user_tz)
-#         bot.send_message(chat_id, u.tz_change_writer('tz_change_stage_validation', user.get_language(), user_tz))
-#         back_to_menu(message)
-#     else:
-#         bot.send_message(chat_id, u.message_writer('tz_change_stage_error', user.get_language()))
-#         back(message)
-#
-# @bot.message_handler(func=lambda message: u.stage_manager(us.get_user(message.from_user.id)),
-#                                                           message.text, 'language_choose_stage',
-#                                     )))
-# def language_choose_stage(message):
-#     chat_id = message.chat.id
-#     user = chat_data[chat_id]
-#     user.push_stage('language_choose_stage')
-#     markup = u.button_creator(user.get_stage(), user.get_language())
-#     bot.send_message(chat_id, u.message_writer(user.get_stage(), user.get_language()), reply_markup=markup)
-#
-#
-# @bot.message_handler(func=lambda message: u.stage_manager(us.get_user(message.from_user.id)),
-#                                                           message.text, 'language_change_stage',
-#                                     )))
-# def language_change_stage(message):
-#     chat_id = message.chat.id
-#     user = chat_data[chat_id]
-#     user.push_stage('language_change_stage')
-#     language = u.language_change(message.text, user.get_language())
-#     user.add_data('language', language)
-#     database.update_user_language(user.get_user_id(), language)
-#     bot.send_message(chat_id, u.message_writer(user.get_stage(), user.get_language()))
-#     back_to_menu(message)
-#
-#
-# @bot.message_handler(func=lambda message: u.stage_manager(us.get_user(message.from_user.id)),
-#                                                           message.text, 'shift_stage',
-#                                     )))
-# def shift_stage(message):
-#     chat_id = message.chat.id
-#     user = chat_data[chat_id]
-#     user.push_stage('shift_stage')
-#     markup = u.button_creator(user.get_stage(), user.get_language())
-#     bot.send_message(chat_id, u.message_writer(user.get_stage(), user.get_language()), reply_markup=markup)
-#
-# @bot.message_handler(func=lambda message: u.stage_manager(us.get_user(message.from_user.id)),
-#                                                           message.text, 'counter_stage_1',
-#                                     )))
-# def counter_stage_1(message):
-#     chat_id = message.chat.id
-#     user = chat_data[chat_id]
-#     user.push_stage('counter_stage_1')
-#     user.add_data('shift', storage.get_button_id(message.text, user.get_language()))
-#     markup = u.button_creator(user.get_stage(), user.get_language())
-#     bot.send_message(chat_id, u.message_writer(user.get_stage(), user.get_language()), reply_markup=markup)
-#
-#
-# @bot.message_handler(func=lambda message: u.stage_manager(us.get_user(message.from_user.id)),
-#                                                           message.text, 'counter_stage_2',
-#                                     ),
-#                                                           "input"))
-# def counter_stage_2(message):
-#     chat_id = message.chat.id
-#     user = chat_data[chat_id]
-#     if u.input_digits_checker(message.text):
-#         user.add_data('counter_stage_1', int(message.text))
-#     else:
-#         markup = u.button_creator(user.get_stage(), user.get_language())
-#         bot.send_message(chat_id, u.message_writer('counter_stage_error', user.get_language()))
-#         bot.send_message(chat_id, u.message_writer(user.get_stage(), user.get_language()), reply_markup=markup)
-#         return
-#     user.push_stage('counter_stage_2')
-#     markup = u.button_creator(user.get_stage(), user.get_language())
-#     bot.send_message(chat_id, u.message_writer(user.get_stage(), user.get_language()), reply_markup=markup)
-#
-#
-# @bot.message_handler(func=lambda message: u.stage_manager(us.get_user(message.from_user.id)),
-#                                                           message.text, 'check_stage',
-#                                     ),
-#                                                           "input"))
-# def check_stage(message):
-#     chat_id = message.chat.id
-#     user = chat_data[chat_id]
-#     if u.input_digits_checker(message.text):
-#         user.add_data('counter_stage_2', int(message.text))
-#     else:
-#         markup = u.button_creator(user.get_stage(), user.get_language())
-#         bot.send_message(chat_id, u.message_writer('counter_stage_error', user.get_language()))
-#         bot.send_message(chat_id, u.message_writer(user.get_stage(), user.get_language()), reply_markup=markup)
-#         return
-#     user.push_stage('check_stage')
-#     markup = u.button_creator(user.get_stage(), user.get_language())
-#     bot.send_message(chat_id, u.message_writer(user.get_stage(), user.get_language()), reply_markup=markup)
-#     bot.send_message(chat_id, u.check_writer('check_stage_info',
-#                                              user.get_language(), message.chat.username,
-#                                              storage.get_button_name(user.get_language(), user.get_data('shift')),
-#                                              user.get_data('counter_stage_1'),
-#                                              user.get_data('counter_stage_2')))
-#
-#
-# @bot.message_handler(func=lambda message: u.stage_manager(us.get_user(message.from_user.id)),
-#                                                           message.text, 'approve_stage',
-#                                     )))
-# def approve_stage(message):
-#     chat_id = message.chat.id
-#     user = chat_data[chat_id]
-#     user.push_stage('approve_stage')
-#     database.insert_summary_data(user.get_user_id(), user.get_data('shift'),
-#                                  user.get_data('counter_stage_1'), user.get_data('counter_stage_2'))
-#     bot.send_message(chat_id, u.message_writer(user.get_stage(), user.get_language()))
-#     back_to_menu(message)
+@bot.message_handler(func=lambda m: sm.entrance(us.get_user(m.from_user.id),
+    st.get_object('resume_stage'), m.text, st))
+def resume_stage(m):
+    user = us.get_user(m.from_user.id)
+    user.push_stage('resume_stage')
+    stage = st.get_object(user.get_stage())
+    bot.send_message(user.id, mb.build_stage_message(user))
+
+    data = [mb.get_pdf_head(user.language)] + stage.data_transformer(database.read_summery_data(user.id),
+                                                                            user.language, database.read_user_timezone(user.id))
+
+    file_path = pdf_creator(user.id, mb.get_pdf_title(user.language), data)
+
+    with open(file_path, "rb") as pdf_file:
+        bot.send_document(user.id, pdf_file)
+    back_to_menu(m)
+
+
+@bot.message_handler(func=lambda m: sm.entrance(us.get_user(m.from_user.id),
+    st.get_object('settings_stage'), m.text, st))
+def settings_stage(m):
+    user = us.get_user(m.from_user.id)
+    user.push_stage('settings_stage')
+    stage = st.get_object(user.get_stage())
+    markup = stage.button_creator(user.language)
+    bot.send_message(user.id, mb.build_stage_message(user), reply_markup=markup)
+
+
+@bot.message_handler(func=lambda m: sm.entrance(us.get_user(m.from_user.id),
+    st.get_object('tz_input_stage'), m.text, st))
+def tz_input_stage(m):
+    user = us.get_user(m.from_user.id)
+    user.push_stage('tz_input_stage')
+    stage = st.get_object(user.get_stage())
+    markup = stage.button_creator(user.language)
+    bot.send_message(user.id, mb.build_stage_message(user), reply_markup=markup)
+
+@bot.message_handler(func=lambda m: sm.entrance(us.get_user(m.from_user.id),
+    st.get_object('tz_change_stage'), m.text, st, 'input'))
+def tz_change_stage(m):
+    user = us.get_user(m.from_user.id)
+    user.push_stage('tz_change_stage')
+    user_tz = u.input_user_tz_checker(m.text, config.all_languages)
+    if user_tz:
+        database.update_user_timezone(user.id, user_tz)
+        data = {'timezone': user_tz, 'utc':'UTC'+pendulum.now(user_tz).format('Z')}
+        bot.send_message(user.id, mb.build_verification_message('tz_change_stage_validation', user.language, data))
+        back_to_menu(m)
+    else:
+        bot.send_message(user.id, mb.build_stage_error('tz_change_stage_error', user.language))
+        back(m)
+
+@bot.message_handler(func=lambda m: sm.entrance(us.get_user(m.from_user.id),
+    st.get_object('language_choose_stage'), m.text, st))
+def language_choose_stage(m):
+    user = us.get_user(m.from_user.id)
+    user.push_stage('language_choose_stage')
+    stage = st.get_object(user.get_stage())
+    markup =stage.button_creator(user.language)
+    bot.send_message(user.id, mb.build_stage_message(user), reply_markup=markup)
+
+
+@bot.message_handler(func=lambda m: sm.entrance(us.get_user(m.from_user.id),
+    st.get_object('language_change_stage'), m.text, st))
+def language_change_stage(m):
+    user = us.get_user(m.from_user.id)
+    user.push_stage('language_change_stage')
+    stage = st.get_object(user.get_stage())
+    language = stage.language_change(m.text,user.language)
+    user.language = language
+    database.update_user_language(user.id, language)
+    bot.send_message(user.id, mb.build_stage_message(user))
+    back_to_menu(m)
+
+
+@bot.message_handler(func=lambda m: sm.entrance(us.get_user(m.from_user.id),
+    st.get_object('shift_stage'), m.text, st))
+def shift_stage(m):
+    user = us.get_user(m.from_user.id)
+    user.push_stage('shift_stage')
+    stage = st.get_object(user.get_stage())
+    markup = stage.button_creator(user.language)
+    bot.send_message(user.id, mb.build_stage_message(user), reply_markup=markup)
+
+@bot.message_handler(func=lambda m: sm.entrance(us.get_user(m.from_user.id),
+    st.get_object('counter_stage_1'), m.text, st))
+def counter_stage_1(m):
+    user = us.get_user(m.from_user.id)
+    user.push_stage('counter_stage_1')
+    stage = st.get_object(user.get_stage())
+    user.add_answer('shift', stage.get_button_id(m.text, user.language))
+    markup = stage.button_creator(user.language)
+    bot.send_message(user.id, mb.build_stage_message(user), reply_markup=markup)
+
+
+@bot.message_handler(func=lambda m: sm.entrance(us.get_user(m.from_user.id),
+    st.get_object('counter_stage_2'), m.text, st, 'input'))
+def counter_stage_2(m):
+    user = us.get_user(m.from_user.id)
+    stage = st.get_object(user.get_stage())
+    if u.input_digits_checker(m.text, config.amount_of_messages):
+        user.add_answer('counter_stage_1', int(m.text))
+    else:
+        markup = stage.button_creator(user.language)
+        bot.send_message(user.id, mb.build_stage_error('counter_stage_error', user.language))
+        bot.send_message(user.id, mb.build_stage_message(user), reply_markup=markup)
+        return
+    user.push_stage('counter_stage_2')
+    markup = stage.button_creator(user.language)
+    bot.send_message(user.id, mb.build_stage_message(user), reply_markup=markup)
+
+
+@bot.message_handler(func=lambda m: sm.entrance(us.get_user(m.from_user.id),
+    st.get_object('check_stage'), m.text, st, 'input'))
+def check_stage(m):
+    user = us.get_user(m.from_user.id)
+    if u.input_digits_checker(m.text, config.amount_of_messages):
+        user.add_answer('counter_stage_2', int(m.text))
+    else:
+        stage = st.get_object(user.get_stage())
+        markup = stage.button_creator(user.language)
+        bot.send_message(user.id, mb.build_stage_error('counter_stage_error', user.language))
+        bot.send_message(user.id, mb.build_stage_message(user), reply_markup=markup)
+        return
+    user.push_stage('check_stage')
+    stage = st.get_object(user.get_stage())
+    markup = stage.button_creator(user.language)
+    bot.send_message(user.id, mb.build_stage_message(user), reply_markup=markup)
+    user_data = {'username': m.chat.username, 'shift': stage.get_button_name(user.language, user.get_answer('shift')),
+    'amo': user.get_answer('counter_stage_1'), 'tg':  user.get_answer('counter_stage_2')}
+    bot.send_message(user.id, mb.build_verification_message('check_stage_info', user.language, user_data ))
+
+
+
+@bot.message_handler(func=lambda m: sm.entrance(us.get_user(m.from_user.id),
+    st.get_object('approve_stage'), m.text, st))
+def approve_stage(m):
+    user = us.get_user(m.from_user.id)
+    user.push_stage('approve_stage')
+    database.insert_summary_data(user.id, user.get_answer('shift'),
+                                 user.get_answer('counter_stage_1'), user.get_answer('counter_stage_2'))
+    bot.send_message(user.id, mb.build_stage_message(user))
+    back_to_menu(m)
 
 @bot.message_handler(func=lambda message: True)
 def wrong_input_stage(m):

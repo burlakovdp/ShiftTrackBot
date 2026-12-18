@@ -26,10 +26,11 @@ class PDF(FPDF):
     def set_doc_title(self, title):
         self.doc_title = title
 
+
 def pdf_creator(user_id, title, data):
 
-    if not os.path.exists('output'):
-        os.makedirs('output')
+    if not os.path.exists("output"):
+        os.makedirs("output")
 
     pdf = PDF()
     pdf.set_doc_title(title)

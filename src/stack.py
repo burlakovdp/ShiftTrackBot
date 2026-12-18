@@ -15,7 +15,7 @@ class Stack:
 
     def top(self):
         if not self.is_empty():
-            return self.storage[len(self.storage)-1]
+            return self.storage[len(self.storage) - 1]
         return None
 
     def size(self):
@@ -24,7 +24,7 @@ class Stack:
     def clear(self):
         self.storage.clear()
 
-    def __str__ (self):
+    def __str__(self):
         return str(self.storage)
 
     def __contains__(self, item):

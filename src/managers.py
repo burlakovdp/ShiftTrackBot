@@ -1,58 +1,53 @@
-import os
-
-import dotenv
-import pendulum
-import requests
 import re
-import json
 
+import pendulum
 from telebot import types
 
-from src import utils as u
-
 from src import database
+from src import utils as u
 from src.stack import Stack
+
 
 class BotConfig:
     def __init__(self):
-        self.default_language = 'en'
-        self.default_timezone = 'Europe/Paris'
-        self.all_languages = ['ru', 'en']
+        self.default_language = "en"
+        self.default_timezone = "Europe/Paris"
+        self.all_languages = ["ru", "en"]
         self.amount_of_messages = (0, 100)
-        self.pdf_assets_path = 'assets/locales/pdf_assets.json'
-        self.stage_messages_path = 'assets/locales/stage_messages.json'
-        self.console_messages_path = 'assets/locales/console_messages.json'
-        self.stage_buttons_path = 'assets/locales/stage_buttons.json'
+        self.pdf_assets_path = "assets/locales/pdf_assets.json"
+        self.stage_messages_path = "assets/locales/stage_messages.json"
+        self.console_messages_path = "assets/locales/console_messages.json"
+        self.stage_buttons_path = "assets/locales/stage_buttons.json"
+
 
 class StateMachine:
     def __init__(self):
         pass
 
-    def entrance(self, user, stage, user_input, st, mode='buttons'):
+    def entrance(self, user, stage, user_input, stage_storage, mode="buttons"):
         try:
             user_lang = user.language
-            user_stage = st.get_object(user.get_stage())
-            #(user_lang, user_stage)
+            user_stage = stage_storage.get_object(user.get_stage())
         except AttributeError:
             return False
-        if mode == 'buttons':
+        if mode == "buttons":
             try:
                 user_button_id = user_stage.get_button_id(user_input, user_lang)
-                #('user_button_id ->', user_button_id)
                 next_user_stage = user_stage.get_transition_stage(user_button_id)
                 if (next_user_stage == stage.name) and (next_user_stage is not None):
                     return True
             except:
                 return False
-        elif mode == 'input':
+        elif mode == "input":
             try:
-                next_user_stage = user_stage.get_transition_stage('input')
+                next_user_stage = user_stage.get_transition_stage("input")
                 if (next_user_stage == stage.name) and (next_user_stage is not None):
                     return True
             except:
                 return False
         else:
             return False
+
 
 class Stage:
     all_buttons = {}
@@ -99,167 +94,197 @@ class Stage:
     @classmethod
     def language_change(cls, user_input, user_lang):
         user_button_id = cls.get_button_id(user_input, user_lang)
-        if user_button_id == 'en_button':
-            return 'en'
+        if user_button_id == "en_button":
+            return "en"
         else:
-            return 'ru'
+            return "ru"
 
     @classmethod
     def get_transition_stage(cls, user_button_id):
         return cls.transition[user_button_id]
 
+
 class IntroductionSelectLanguage(Stage):
-    name = 'introduction_select_language_stage'
-    buttons = ['ru_button', 'en_button']
+    name = "introduction_select_language_stage"
+    buttons = ["ru_button", "en_button"]
     transition = {
-        'ru_button': 'introduction_select_timezone_stage',
-        'en_button': 'introduction_select_timezone_stage'
+        "ru_button": "introduction_select_timezone_stage",
+        "en_button": "introduction_select_timezone_stage",
     }
-    message = ['introduction_select_language_stage']
+    message = ["introduction_select_language_stage"]
+
 
 class BeginFromStart(Stage):
-    name = 'begin_from_start'
+    name = "begin_from_start"
+
 
 class IntroductionSelectTimezone(Stage):
-    name = 'introduction_select_timezone_stage'
-    buttons = ['ru_button', 'en_button']
+    name = "introduction_select_timezone_stage"
+    buttons = ["ru_button", "en_button"]
     transition = {
-        'input': 'introduction_check_stage'
+        "input": "introduction_check_stage",
     }
-    message = ['introduction_select_timezone_stage']
+    message = ["introduction_select_timezone_stage"]
 
 
 class IntroductionCheck(Stage):
-    name = 'introduction_check_stage'
-    buttons = ['approve', 'begin_from_start']
+    name = "introduction_check_stage"
+    buttons = ["approve", "begin_from_start"]
     transition = {
-        'approve': 'introduction_confirming_stage',
-        'begin_from_start': 'begin_from_start'
+        "approve": "introduction_confirming_stage",
+        "begin_from_start": "begin_from_start",
     }
-    message = ['introduction_check_stage']
+    message = ["introduction_check_stage"]
+
 
 class IntroductionConfirming(Stage):
-    name = 'introduction_confirming_stage'
-    message = ['introduction_confirming_stage']
+    name = "introduction_confirming_stage"
+    message = ["introduction_confirming_stage"]
+
 
 class Menu(Stage):
-    name = 'menu_stage'
-    buttons = ['make_note', 'resume', 'settings']
+    name = "menu_stage"
+    buttons = ["make_note", "resume", "settings"]
     transition = {
-        'make_note': 'shift_stage',
-        'resume': 'resume_stage',
-        'settings': 'settings_stage'
+        "make_note": "shift_stage",
+        "resume": "resume_stage",
+        "settings": "settings_stage",
     }
-    message = ['menu_stage']
+    message = ["menu_stage"]
+
 
 class Resume(Stage):
-    name = 'resume_stage'
-    message = ['resume_stage']
+    name = "resume_stage"
+    message = ["resume_stage"]
 
     def data_transformer(self, data, user_lang, user_timezone):
         res = []
         counter = 1
         for e in data[::-1]:
             utc_time = pendulum.parse(e[0])
-            paris_date = utc_time.in_tz(user_timezone).format('DD/MM/YYYY')
-            day = pendulum.from_format(paris_date, 'DD/MM/YYYY').format('dddd', locale=user_lang).title()
-            #print('e ->', e)
-            #print(self.get_button_name(user_lang, e[1]))
-            shift = re.sub(r'[^a-zA-Zа-яА-ЯёЁ]', '', self.get_button_name(user_lang, e[1]))
-            #print('ICI!')
+            paris_date = utc_time.in_tz(user_timezone).format("DD/MM/YYYY")
+            day = (
+                pendulum.from_format(paris_date, "DD/MM/YYYY")
+                .format(
+                    "dddd",
+                    locale=user_lang,
+                )
+                .title()
+            )
+            # print('e ->', e)
+            # print(self.get_button_name(user_lang, e[1]))
+            shift = re.sub(
+                r"[^a-zA-Zа-яА-ЯёЁ]",
+                "",
+                self.get_button_name(user_lang, e[1]),
+            )
+            # print('ICI!')
             res.append((counter, paris_date, day, shift, e[2], e[3]))
             counter += 1
         return res
 
+
 class SettingsStage(Stage):
-    name = 'settings_stage'
-    buttons = ['lang_change', 'tz_change', 'back']
+    name = "settings_stage"
+    buttons = ["lang_change", "tz_change", "back"]
     transition = {
-        'lang_change': 'language_choose_stage',
-        'tz_change': 'tz_input_stage',
-        'back': 'back'
+        "lang_change": "language_choose_stage",
+        "tz_change": "tz_input_stage",
+        "back": "back",
     }
-    message = ['settings_stage']
+    message = ["settings_stage"]
+
 
 class TzInput(Stage):
-    name = 'tz_input_stage'
-    buttons = ['back']
+    name = "tz_input_stage"
+    buttons = ["back"]
     transition = {
-        'input': 'tz_change_stage',
-        'back': 'back'
+        "input": "tz_change_stage",
+        "back": "back",
     }
-    message = ['tz_input_stage']
+    message = ["tz_input_stage"]
+
 
 class TzChange(Stage):
-    name = 'tz_change_stage'
-    message = ['tz_change_stage']
+    name = "tz_change_stage"
+    message = ["tz_change_stage"]
+
 
 class LanguageChoose(Stage):
-    name = 'language_choose_stage'
-    buttons = ['ru_button', 'en_button', 'back']
+    name = "language_choose_stage"
+    buttons = ["ru_button", "en_button", "back"]
     transition = {
-        'ru_button': 'language_change_stage',
-        'en_button': 'language_change_stage',
-        'back': 'back'
+        "ru_button": "language_change_stage",
+        "en_button": "language_change_stage",
+        "back": "back",
     }
-    message = ['language_choose_stage']
+    message = ["language_choose_stage"]
+
 
 class LanguageChange(Stage):
-    name = 'language_change_stage'
-    message = ['language_change_stage']
+    name = "language_change_stage"
+    message = ["language_change_stage"]
+
 
 class Shift(Stage):
-    name = 'shift_stage'
-    buttons = ['morning', 'day', 'evening', 'night', 'back', 'main_menu']
+    name = "shift_stage"
+    buttons = ["morning", "day", "evening", "night", "back", "main_menu"]
     transition = {
-        'morning': 'counter_stage_1',
-        'day': 'counter_stage_1',
-        'evening': 'counter_stage_1',
-        'night': 'counter_stage_1',
-        'back': 'back',
-        'main_menu': 'back_to_menu'
+        "morning": "counter_stage_1",
+        "day": "counter_stage_1",
+        "evening": "counter_stage_1",
+        "night": "counter_stage_1",
+        "back": "back",
+        "main_menu": "back_to_menu",
     }
-    message = ['shift_stage']
+    message = ["shift_stage"]
+
 
 class Counter1(Stage):
-    name = 'counter_stage_1'
-    buttons = ['back', 'main_menu']
+    name = "counter_stage_1"
+    buttons = ["back", "main_menu"]
     transition = {
-        'input': 'counter_stage_2',
-        'back': 'back',
-        'main_menu': 'back_to_menu'
+        "input": "counter_stage_2",
+        "back": "back",
+        "main_menu": "back_to_menu",
     }
-    message = ['counter_stage_1']
+    message = ["counter_stage_1"]
+
 
 class Counter2(Stage):
-    name = 'counter_stage_2'
-    buttons = ['back', 'main_menu']
+    name = "counter_stage_2"
+    buttons = ["back", "main_menu"]
     transition = {
-        'input': 'check_stage',
-        'back': 'back',
-        'main_menu': 'back_to_menu'
+        "input": "check_stage",
+        "back": "back",
+        "main_menu": "back_to_menu",
     }
-    message = ['counter_stage_2']
+    message = ["counter_stage_2"]
+
 
 class Check(Stage):
-    name = 'check_stage'
-    buttons = ['back','main_menu', 'approve']
+    name = "check_stage"
+    buttons = ["back", "main_menu", "approve"]
     transition = {
-        'approve': 'approve_stage',
-        'main_menu': 'back_to_menu',
-        'back': 'back'
+        "approve": "approve_stage",
+        "main_menu": "back_to_menu",
+        "back": "back",
     }
-    message = ['check_stage']
+    message = ["check_stage"]
+
 
 class Approve(Stage):
-    name = 'approve_stage'
-    message = ['approve_stage']
+    name = "approve_stage"
+    message = ["approve_stage"]
+
 
 class BackToMenu(Stage):
-    name = 'back_to_menu'
+    name = "back_to_menu"
+
 
 class Back(Stage):
-    name = 'back'
+    name = "back"
+
 
 class User:
     def __init__(self):
@@ -288,6 +313,7 @@ class User:
     def get_answer(self, key):
         return self.answers[key]
 
+
 class UserFabric:
     def __init__(self, bot_config):
         self.bot_config = bot_config
@@ -300,12 +326,13 @@ class UserFabric:
         if user_language is None or user_timezone is None:
             user.language = self.bot_config.default_language
             user.timezone = self.bot_config.default_timezone
-            user.push_stage('introduction_select_language_stage')
+            user.push_stage("introduction_select_language_stage")
         else:
             user.language = user_language
             user.timezone = user_timezone
-            user.push_stage('menu_stage')
+            user.push_stage("menu_stage")
         return user
+
 
 class UserStorage:
     def __init__(self, user_fabric):
@@ -325,6 +352,7 @@ class UserStorage:
 
     def get_user(self, user_id):
         return self.storage.get(user_id)
+
 
 class StageStorage:
     def __init__(self, bot_config):
@@ -346,30 +374,67 @@ class MessageBuilder:
         self.stage_messages = u.load_json(self.config.stage_messages_path)
         self.console_messages = u.load_json(self.config.console_messages_path)
 
-    def build_stage_message(self, user):
+    def build_stage_message(self, user_language, user_stage):
         try:
-            return self.stage_messages.get(user.language).get('stage_messages').get(user.get_stage())
+            return (
+                self.stage_messages.get(user_language)
+                .get("stage_messages")
+                .get(
+                    user_stage,
+                )
+            )
         except AttributeError:
-            return self.stage_messages.get(language).get('error_messages').get('unknown_error')
+            return (
+                self.stage_messages.get(user_language)
+                .get("error_messages")
+                .get(
+                    "unknown_error",
+                )
+            )
 
     def build_stage_error(self, code_error, language):
         try:
-            return self.stage_messages.get(language).get('error_messages').get(code_error)
+            return (
+                self.stage_messages.get(language)
+                .get("error_messages")
+                .get(
+                    code_error,
+                )
+            )
         except AttributeError:
-            return self.stage_messages.get(language).get('error_messages').get('unknown_error')
+            return (
+                self.stage_messages.get(language)
+                .get("error_messages")
+                .get(
+                    "unknown_error",
+                )
+            )
 
     def build_verification_message(self, code_verification, language, data):
         try:
-            return self.stage_messages.get(language).get('verification_messages').get(code_verification).format_map(data)
+            return (
+                self.stage_messages.get(language)
+                .get("verification_messages")
+                .get(
+                    code_verification,
+                )
+                .format_map(data)
+            )
         except AttributeError:
-            return self.stage_messages.get(language).get('error_messages').get('unknown_error')
+            return (
+                self.stage_messages.get(language)
+                .get("error_messages")
+                .get(
+                    "unknown_error",
+                )
+            )
 
     def console_alert(self, code_error, place):
-        template = self.console_messages.get('alerts').get(code_error)
-        #(template.fotmat(place=place, code_error=code_error))
+        template = self.console_messages.get("alerts").get(code_error)
+        # (template.fotmat(place=place, code_error=code_error))
 
     def get_pdf_head(self, user_language):
-        return self.pdf_assets[user_language]['head']
+        return self.pdf_assets[user_language]["head"]
 
     def get_pdf_title(self, user_language):
-        return self.pdf_assets[user_language]['title']
+        return self.pdf_assets[user_language]["title"]

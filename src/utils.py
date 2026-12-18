@@ -1,33 +1,33 @@
+import json
 import os
 
 import dotenv
-import pendulum
 import requests
-import re
-import json
-
-from telebot import types
 
 dotenv.load_dotenv()
 
+
 def load_json(file_path):
-    with open(file_path, 'r', encoding="utf-8") as file:
+    with open(file_path, "r", encoding="utf-8") as file:
         return json.load(file)
     return None
+
 
 def input_user_tz_checker(user_input, all_languages):
     for language in all_languages:
         try:
             r = requests.get(
-                os.getenv('GEOCODING_URL'),
+                os.getenv("GEOCODING_URL"),
                 params={"name": user_input, "count": 1, "language": language},
-                timeout=5)
+                timeout=5,
+            )
             r.raise_for_status()
             tz = r.json()["results"][0]["timezone"]
             return tz
         except (requests.RequestException, KeyError, IndexError):
             continue
     return False
+
 
 def input_digits_checker(user_input, allowed_digits):
     try:

@@ -57,18 +57,6 @@ def insert_summary_data(user_id, shift, message_counter_1, message_counter_2):
     conn.close()
 
 
-# def read_user_id(user_id):
-#     conn = sqlite3.connect(DATABASE)
-#     cur = conn.cursor()
-#     cur.execute("SELECT user_id FROM users WHERE user_id = ?", (user_id,))
-#     res = cur.fetchall()
-#     conn.close()
-#     if not res:
-#         return None
-#     else:
-#         return res
-
-
 def read_summery_data(user_id):
     conn = sqlite3.connect(DATABASE)
     cur = conn.cursor()

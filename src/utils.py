@@ -8,9 +8,6 @@ import json
 
 from telebot import types
 
-#from src.managers import storage, StorageManager
-
-
 dotenv.load_dotenv()
 
 def load_json(file_path):
@@ -18,17 +15,6 @@ def load_json(file_path):
         return json.load(file)
     return None
 
-def button_creator(user):
-    markup = types.ReplyKeyboardMarkup(resize_keyboard=True, row_width=2)
-    layout = storage.get_buttons_names(user.get_stage(), user.language)
-    buttons = [button for button in layout]
-    return markup.add(*buttons)
-
-def message_writer(user):
-    res = storage.get_message(user.get_stage(), user.language)
-    if res is None:
-        return ''
-    return res
 
 def check_writer(user_stage, user_lang, user_name, user_shift, counter_amo, counter_tg):
     template = storage.get_message(user_stage, user_lang)
@@ -43,39 +29,8 @@ def introduction_check_writer(user_stage, user_lang, user_tz):
     id_language = user_lang + '_button'
     return template.format(user_language=storage.get_button_name(user_lang, id_language), timezone=user_tz, utc='UTC'+pendulum.now(user_tz).format('Z'))
 
-def safe_get(chat_data, user_id, func):
-    try:
-        return func(chat_data.get(user_id))
-    except:
-        return None
 
 #TODO Переписать три функции в одну, так как они повторяют друг друга
-def stage_manager(user, user_input, handler_stage, mode='buttons'):
-    try:
-        user_lang = user.language
-        user_stage = user.get_stage()
-    except AttributeError:
-        return False
-    #print(user_input, user_stage, handler_stage, user_lang, mode)
-    if mode == 'buttons':
-        try:
-            user_button_id = storage.get_button_id(user_input, user_lang)
-            next_user_stage = storage.get_transition_stage(user_stage, user_button_id)
-        except:
-            return False
-        if (next_user_stage == handler_stage) and (next_user_stage is not None):
-            return True
-        return False
-    elif mode == 'input':
-        try:
-            next_user_stage = storage.get_transition_stage(user_stage, 'input')
-            if (next_user_stage == handler_stage) and (next_user_stage is not None):
-                return True
-        except:
-            return False
-    else:
-        return False
-
 def back_manager(user_stage, user_input, user_lang):
     try:
         stage_buttons = storage.get_buttons_ids(user_stage)
@@ -128,8 +83,8 @@ def data_transformer(data, user_lang, user_timezone):
         counter += 1
     return res
 
-def input_user_tz_checker(user_input):
-    for language in config.all_languages:
+def input_user_tz_checker(user_input, all_languages):
+    for language in all_languages:
         try:
             r = requests.get(
                 os.getenv('GEOCODING_URL'),

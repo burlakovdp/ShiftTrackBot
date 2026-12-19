@@ -1,5 +1,5 @@
 import os
-
+import logging
 import dotenv
 import pendulum
 import telebot
@@ -20,7 +20,8 @@ from src.pdf_creator import pdf_creator
 
 dotenv.load_dotenv()
 bot = telebot.TeleBot(os.getenv("TOKEN"))
-# telebot.logger.setLevel(logging.DEBUG)
+
+telebot.logger.setLevel(logging.DEBUG)
 
 config = BotConfig()
 Stage.setup(config)
@@ -471,7 +472,6 @@ def check_stage(m):
         reply_markup=markup,
     )
     user_data = {
-        "username": m.chat.username,
         "shift": stage.get_button_name(user.language, user.get_answer("shift")),
         "amo": user.get_answer("counter_stage_1"),
         "tg": user.get_answer("counter_stage_2"),

@@ -160,6 +160,8 @@ class Resume(Stage):
     def data_transformer(self, data, user_lang, user_timezone):
         res = []
         counter = 1
+        if data is None:
+            return res
         for e in data[::-1]:
             utc_time = pendulum.parse(e[0])
             paris_date = utc_time.in_tz(user_timezone).format("DD/MM/YYYY")
@@ -171,14 +173,11 @@ class Resume(Stage):
                 )
                 .title()
             )
-            # print('e ->', e)
-            # print(self.get_button_name(user_lang, e[1]))
             shift = re.sub(
                 r"[^a-zA-Zа-яА-ЯёЁ]",
                 "",
                 self.get_button_name(user_lang, e[1]),
             )
-            # print('ICI!')
             res.append((counter, paris_date, day, shift, e[2], e[3]))
             counter += 1
         return res
@@ -379,35 +378,25 @@ class MessageBuilder:
             return (
                 self.stage_messages.get(user_language)
                 .get("stage_messages")
-                .get(
-                    user_stage,
-                )
+                .get(user_stage)
             )
         except AttributeError:
             return (
                 self.stage_messages.get(user_language)
                 .get("error_messages")
-                .get(
-                    "unknown_error",
-                )
+                .get("unknown_error")
             )
 
     def build_stage_error(self, code_error, language):
         try:
             return (
-                self.stage_messages.get(language)
-                .get("error_messages")
-                .get(
-                    code_error,
-                )
+                self.stage_messages.get(language).get("error_messages").get(code_error)
             )
         except AttributeError:
             return (
                 self.stage_messages.get(language)
                 .get("error_messages")
-                .get(
-                    "unknown_error",
-                )
+                .get("unknown_error")
             )
 
     def build_verification_message(self, code_verification, language, data):
@@ -415,18 +404,14 @@ class MessageBuilder:
             return (
                 self.stage_messages.get(language)
                 .get("verification_messages")
-                .get(
-                    code_verification,
-                )
+                .get(code_verification)
                 .format_map(data)
             )
         except AttributeError:
             return (
                 self.stage_messages.get(language)
                 .get("error_messages")
-                .get(
-                    "unknown_error",
-                )
+                .get("unknown_error")
             )
 
     def console_alert(self, code_error, place):

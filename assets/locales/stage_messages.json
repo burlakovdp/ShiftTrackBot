@@ -20,7 +20,7 @@
     "verification_messages": {
       "introduction_check_stage_info": "🌐 Language: {user_language}\n\n🕒 Timezone: {timezone} ({utc})",
       "tz_change_stage_validation": "✅ Done! Timezone set to {timezone} ({utc}).",
-      "check_stage_info": "👤 User: @{username}\n\n🕒 Shift: {shift}\n\n💬 Amo: {amo}\n\n✈️ Telegram: {tg}"
+      "check_stage_info": "🕒 Shift: {shift}\n\n💬 Amo: {amo}\n\n✈️ Telegram: {tg}"
     },
     "error_messages": {
       "counter_stage_error": "😅 Oops, I didn't catch that. Please enter a number between 0 and 100!",
@@ -50,7 +50,7 @@
     "verification_messages": {
       "introduction_check_stage_info": "🌐 Язык: {user_language}\n\n🕒 Часовой пояс: {timezone} ({utc})",
       "tz_change_stage_validation": "✅ Готово! Часовой пояс установлен: {timezone} ({utc}).",
-      "check_stage_info": "👤 Пользователь: @{username}\n\n🕒 Смена: {shift}\n\n💬 Amo: {amo}\n\n✈️ Telegram: {tg}"
+      "check_stage_info": "🕒 Смена: {shift}\n\n💬 Amo: {amo}\n\n✈️ Telegram: {tg}"
     },
     "error_messages": {
       "counter_stage_error": "😅 Ой, я не совсем понял это число. Введи, пожалуйста, число от 0 до 100!",

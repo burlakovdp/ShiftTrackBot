@@ -1,5 +1,6 @@
-import os
 import logging
+import os
+
 import dotenv
 import pendulum
 import telebot
@@ -119,8 +120,7 @@ def introduction_check_stage(m):
 
     user_data = {
         "user_language": stage.get_button_name(
-            user.language,
-            user.language + "_button",
+            user.language, user.language + "_button"
         ),
         "timezone": user.timezone,
         "utc": "UTC" + pendulum.now(user.timezone).format("Z"),

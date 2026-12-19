@@ -22,7 +22,7 @@ from src.pdf_creator import pdf_creator
 dotenv.load_dotenv()
 bot = telebot.TeleBot(os.getenv("TOKEN"))
 
-telebot.logger.setLevel(logging.DEBUG)
+#telebot.logger.setLevel(logging.DEBUG)
 
 config = BotConfig()
 Stage.setup(config)

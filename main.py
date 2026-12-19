@@ -146,8 +146,8 @@ def introduction_check_stage(m):
 )
 def introduction_confirming_stage(m):
     user = user_storage.get_user(m.from_user.id)
-    user.push_stage("introduction_confirming_stage")
     database.user_init(user.id, user.language, user.timezone)
+    user.push_stage("introduction_confirming_stage")
     bot.send_message(
         user.id,
         message_builder.build_stage_message(user.language, user.get_stage()),
@@ -409,7 +409,7 @@ def counter_stage_1(m):
         m.text,
         stage_storage,
         "input",
-    ),
+    )
 )
 def counter_stage_2(m):
     user = user_storage.get_user(m.from_user.id)
@@ -496,13 +496,13 @@ def check_stage(m):
 )
 def approve_stage(m):
     user = user_storage.get_user(m.from_user.id)
-    user.push_stage("approve_stage")
     database.insert_summary_data(
         user.id,
         user.get_answer("shift"),
         user.get_answer("counter_stage_1"),
         user.get_answer("counter_stage_2"),
     )
+    user.push_stage("approve_stage")
     bot.send_message(
         user.id,
         message_builder.build_stage_message(user.language, user.get_stage()),

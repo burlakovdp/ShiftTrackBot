@@ -4,6 +4,8 @@ import os
 import dotenv
 import requests
 
+from telegram_bot_calendar import DetailedTelegramCalendar, LSTEP
+
 dotenv.load_dotenv()
 
 

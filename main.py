@@ -16,13 +16,16 @@ from src.managers import (
     StateMachine,
     UserFabric,
     UserStorage,
+    User,
 )
+
+from telegram_bot_calendar import DetailedTelegramCalendar, LSTEP
 from src.pdf_creator import pdf_creator
 
 dotenv.load_dotenv()
 bot = telebot.TeleBot(os.getenv("TOKEN"))
 
-#telebot.logger.setLevel(logging.DEBUG)
+# telebot.logger.setLevel(logging.DEBUG)
 
 config = BotConfig()
 Stage.setup(config)
@@ -196,6 +199,7 @@ def back(m):
         message_builder.build_stage_message(user.language, user.get_stage()),
         reply_markup=markup,
     )
+    stage.specific_build(user.id, user.language, bot)
 
 
 @bot.message_handler(
@@ -364,6 +368,47 @@ def language_change_stage(m):
 @bot.message_handler(
     func=lambda m: state_machine.entrance(
         user_storage.get_user(m.from_user.id),
+        stage_storage.get_object("calendar_stage"),
+        m.text,
+        stage_storage,
+    ),
+)
+def calendar_stage(m):
+    user = user_storage.get_user(m.from_user.id)
+    user.push_stage("calendar_stage")
+    stage = stage_storage.get_object(user.get_stage())
+    markup = stage.button_creator(user.language)
+    bot.send_message(
+        user.id,
+        message_builder.build_stage_message(user.language, user.get_stage()),
+        reply_markup=markup,
+    )
+    stage.specific_build(user.id, user.language, bot)
+
+
+@bot.callback_query_handler(func=DetailedTelegramCalendar.func())
+def cal(c):
+    user = user_storage.get_user(c.from_user.id)
+    result, key, step = DetailedTelegramCalendar(locale=user.language).process(c.data)
+    if user.get_stage() != 'calendar_stage':
+        bot.edit_message_text(f"📅 Дата выбрана: {user.date}", c.message.chat.id, c.message.message_id)
+    elif not result and key:
+        bot.edit_message_text(
+            f"{message_builder.build_stage_message(user.language, user.get_stage())} ({LSTEP[step]})",
+            c.message.chat.id,
+            c.message.message_id,
+            reply_markup=key,
+        )
+    elif result:
+        bot.delete_message(user.id, c.message.message_id)
+        bot.send_message(user.id, f"You selected {result}")
+        user.date = result
+        return shift_stage(c)
+
+
+@bot.message_handler(
+    func=lambda m: state_machine.entrance(
+        user_storage.get_user(m.from_user.id),
         stage_storage.get_object("shift_stage"),
         m.text,
         stage_storage,
@@ -371,6 +416,7 @@ def language_change_stage(m):
 )
 def shift_stage(m):
     user = user_storage.get_user(m.from_user.id)
+    # print(m.text)
     user.push_stage("shift_stage")
     stage = stage_storage.get_object(user.get_stage())
     markup = stage.button_creator(user.language)
@@ -514,11 +560,12 @@ def approve_stage(m):
 def wrong_input_stage(m):
     user = user_storage.get_user(m.from_user.id)
     if user is not None:
+        stage = stage_storage.get_object(user.get_stage())
         bot.send_message(
             user.id,
             message_builder.build_stage_error("wrong_input_stage", user.language),
         )
-        markup = stage_storage.get_object(user.get_stage()).button_creator(
+        markup = stage.button_creator(
             user.language,
         )
         bot.send_message(
@@ -526,6 +573,7 @@ def wrong_input_stage(m):
             message_builder.build_stage_message(user.language, user.get_stage()),
             reply_markup=markup,
         )
+        stage.specific_build(user.id, user.language, bot)
     else:
         bot.send_message(
             m.from_user.id,

@@ -6,7 +6,10 @@ from telebot import types
 from src import database
 from src import utils as u
 from src.stack import Stack
+from telegram_bot_calendar import DetailedTelegramCalendar, LSTEP
 
+import telebot
+from telebot import types
 
 class BotConfig:
     def __init__(self):
@@ -103,6 +106,10 @@ class Stage:
     def get_transition_stage(cls, user_button_id):
         return cls.transition[user_button_id]
 
+    @classmethod
+    def specific_build(cls, user_id, user_language, bot):
+        pass
+
 
 class IntroductionSelectLanguage(Stage):
     name = "introduction_select_language_stage"
@@ -146,7 +153,7 @@ class Menu(Stage):
     name = "menu_stage"
     buttons = ["make_note", "resume", "settings"]
     transition = {
-        "make_note": "shift_stage",
+        "make_note": "calendar_stage",
         "resume": "resume_stage",
         "settings": "settings_stage",
     }
@@ -225,6 +232,17 @@ class LanguageChange(Stage):
     message = ["language_change_stage"]
 
 
+class Calendar(Stage):
+    name = "calendar_stage"
+    buttons = ["back", "main_menu"]
+    message = ["calendar_stage"]
+    transition = {"back": "back", "main_menu": "back_to_menu"}
+
+    @classmethod
+    def specific_build(cls, user_id, user_language, bot):
+        calendar, step = DetailedTelegramCalendar(locale=user_language).build()
+        bot.send_message(user_id, f"Select ({LSTEP[step]})", reply_markup=calendar)
+
 class Shift(Stage):
     name = "shift_stage"
     buttons = ["morning", "day", "evening", "night", "back", "main_menu"]
@@ -292,6 +310,7 @@ class User:
         self.language = None
         self.timezone = None
         self.answers = {}
+        self.date = None
 
     def add_answer(self, key, answer):
         self.answers[key] = answer

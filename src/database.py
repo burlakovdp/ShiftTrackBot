@@ -38,14 +38,14 @@ def update_user_language(user_id, user_language):
         )
 
 
-def insert_summary_data(user_id, shift, message_counter_1, message_counter_2):
-    day = pendulum.now("UTC").format("YYYY-MM-DD HH:mm:ss")
-
+def insert_summary_data(
+    user_id, shift_date, shift, message_counter_1, message_counter_2
+):
     with closing(sqlite3.connect(DATABASE)) as conn:
         with conn:
             conn.execute(
                 "INSERT INTO class (user_id, shift, counter_amo, counter_tg, date) VALUES (?, ?, ?, ?, ?)",
-                (user_id, shift, message_counter_1, message_counter_2, day),
+                (user_id, shift, message_counter_1, message_counter_2, shift_date),
             )
 
 

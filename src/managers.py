@@ -4,7 +4,7 @@ import pendulum
 from telebot import types
 from telebot.apihelper import ApiTelegramException
 from telegram_bot_calendar import LSTEP, DetailedTelegramCalendar
-
+from datetime import date
 
 from src import database
 from src import utils as u
@@ -394,7 +394,7 @@ class Calendar:
         self.storage = {}
 
     def create_calendar(self, user, bot):
-        calendar, step = DetailedTelegramCalendar(locale=user.language).build()
+        calendar, step = DetailedTelegramCalendar(locale=user.language, max_date=date.today()).build()
         message = bot.send_message(
             user.id, f"Select ({LSTEP[step]})", reply_markup=calendar
         )
@@ -419,7 +419,7 @@ class Calendar:
                 self.storage[user_id] = None
 
     def process_calendar(self, user, callback_data):
-        return DetailedTelegramCalendar(locale=user.language).process(callback_data)
+        return DetailedTelegramCalendar(locale=user.language, max_date=date.today()).process(callback_data)
 
 
 class MessageBuilder:

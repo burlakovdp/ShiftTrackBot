@@ -25,7 +25,7 @@ from src.pdf_creator import pdf_creator
 dotenv.load_dotenv()
 bot = telebot.TeleBot(os.getenv("TOKEN"))
 
-telebot.logger.setLevel(logging.DEBUG)
+# telebot.logger.setLevel(logging.DEBUG)
 
 config = BotConfig()
 Stage.setup(config)
@@ -413,7 +413,10 @@ def cal(c):
                 pass
         elif result:
             calendar.delete_current_calendar(user.id, bot)
-            user.shift_date = result
+            dt = pendulum.instance(result)
+            data = {"shift_date": dt.format("DD/MM/YYYY")}
+            bot.send_message(user.id, message_builder.build_verification_message('date_choose_stage_validation', user.language, data))
+            user.add_answer("shift_date", result)
             return shift_stage(c)
     else:
         calendar.delete_old_calendar(c.from_user.id, bot, c.message)
@@ -529,7 +532,9 @@ def check_stage(m):
         message_builder.build_stage_message(user.language, user.get_stage()),
         reply_markup=markup,
     )
+    dt = pendulum.instance(user.get_answer("shift_date"))
     user_data = {
+        "shift_date": dt.format("DD/MM/YYYY"),
         "shift": stage.get_button_name(user.language, user.get_answer("shift")),
         "amo": user.get_answer("counter_stage_1"),
         "tg": user.get_answer("counter_stage_2"),
@@ -556,6 +561,7 @@ def approve_stage(m):
     user = user_storage.get_user(m.from_user.id)
     database.insert_summary_data(
         user.id,
+        user.get_answer("shift_date"),
         user.get_answer("shift"),
         user.get_answer("counter_stage_1"),
         user.get_answer("counter_stage_2"),
@@ -585,7 +591,8 @@ def wrong_input_stage(m):
             message_builder.build_stage_message(user.language, user.get_stage()),
             reply_markup=markup,
         )
-        stage.specific_build(user.id, user.language, bot)
+        calendar.delete_current_calendar(user.id, bot)
+        stage.specific_build(user, calendar, bot)
     else:
         bot.send_message(
             m.from_user.id,

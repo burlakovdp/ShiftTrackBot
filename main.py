@@ -1,10 +1,11 @@
-import logging
 import os
 
+import logging
 import dotenv
 import pendulum
 import telebot
 from telebot import types
+from telegram_bot_calendar import LSTEP, DetailedTelegramCalendar
 
 from src import database
 from src import utils as u
@@ -16,16 +17,15 @@ from src.managers import (
     StateMachine,
     UserFabric,
     UserStorage,
+    Calendar,
     User,
 )
-
-from telegram_bot_calendar import DetailedTelegramCalendar, LSTEP
 from src.pdf_creator import pdf_creator
 
 dotenv.load_dotenv()
 bot = telebot.TeleBot(os.getenv("TOKEN"))
 
-# telebot.logger.setLevel(logging.DEBUG)
+telebot.logger.setLevel(logging.DEBUG)
 
 config = BotConfig()
 Stage.setup(config)
@@ -35,12 +35,14 @@ user_storage = UserStorage(user_fabric)
 stage_storage = StageStorage(config)
 stage_storage.setup()
 state_machine = StateMachine()
+calendar = Calendar(config)
 
 
 @bot.message_handler(commands=["start"])
 def init_stage(m):
     user = user_storage.get_or_create_user(m.from_user.id)
     stage = stage_storage.get_object(user.get_stage())
+    calendar.delete_current_calendar(user.id, bot)
     markup = stage.button_creator(user.language)
     bot.send_message(
         user.id,
@@ -155,6 +157,7 @@ def introduction_confirming_stage(m):
         user.id,
         message_builder.build_stage_message(user.language, user.get_stage()),
     )
+    user.register_status = True
     back_to_menu(m)
 
 
@@ -189,17 +192,18 @@ def menu_stage(m):
 def back(m):
     user = user_storage.get_user(m.from_user.id)
     user.pop_stage()
+    calendar.delete_current_calendar(user.id, bot)
     stage = stage_storage.get_object(user.get_stage())
     try:
         markup = stage.button_creator(user.language)
-    except:
+    except AttributeError:
         markup = None
     bot.send_message(
         user.id,
         message_builder.build_stage_message(user.language, user.get_stage()),
         reply_markup=markup,
     )
-    stage.specific_build(user.id, user.language, bot)
+    stage.specific_build(user, calendar, bot)
 
 
 @bot.message_handler(
@@ -213,6 +217,7 @@ def back(m):
 def back_to_menu(m):
     user = user_storage.get_user(m.from_user.id)
     user.set_to_stage("menu_stage")
+    calendar.delete_current_calendar(user.id, bot)
     stage = stage_storage.get_object(user.get_stage())
     markup = stage.button_creator(user.language)
     bot.send_message(
@@ -368,14 +373,14 @@ def language_change_stage(m):
 @bot.message_handler(
     func=lambda m: state_machine.entrance(
         user_storage.get_user(m.from_user.id),
-        stage_storage.get_object("calendar_stage"),
+        stage_storage.get_object("date_choose_stage"),
         m.text,
         stage_storage,
     ),
 )
-def calendar_stage(m):
+def date_choose(m):
     user = user_storage.get_user(m.from_user.id)
-    user.push_stage("calendar_stage")
+    user.push_stage("date_choose_stage")
     stage = stage_storage.get_object(user.get_stage())
     markup = stage.button_creator(user.language)
     bot.send_message(
@@ -383,27 +388,35 @@ def calendar_stage(m):
         message_builder.build_stage_message(user.language, user.get_stage()),
         reply_markup=markup,
     )
-    stage.specific_build(user.id, user.language, bot)
+    calendar.create_calendar(user, bot)
 
 
 @bot.callback_query_handler(func=DetailedTelegramCalendar.func())
 def cal(c):
+    bot.answer_callback_query(c.id)
     user = user_storage.get_user(c.from_user.id)
-    result, key, step = DetailedTelegramCalendar(locale=user.language).process(c.data)
-    if user.get_stage() != 'calendar_stage':
-        bot.edit_message_text(f"📅 Дата выбрана: {user.date}", c.message.chat.id, c.message.message_id)
-    elif not result and key:
-        bot.edit_message_text(
-            f"{message_builder.build_stage_message(user.language, user.get_stage())} ({LSTEP[step]})",
-            c.message.chat.id,
-            c.message.message_id,
-            reply_markup=key,
-        )
-    elif result:
-        bot.delete_message(user.id, c.message.message_id)
-        bot.send_message(user.id, f"You selected {result}")
-        user.date = result
-        return shift_stage(c)
+    if (
+        user
+        and user.get_stage() == "date_choose_stage"
+        and c.message.message_id == calendar.get_calendar_id(user.id)
+    ):
+        result, key, step = calendar.process_calendar(user, c.data)
+        if not result and key:
+            try:
+                bot.edit_message_text(
+                    f"Select {LSTEP[step]}",
+                    c.message.chat.id,
+                    c.message.message_id,
+                    reply_markup=key,
+                )
+            except ApiTelegramException:
+                pass
+        elif result:
+            calendar.delete_current_calendar(user.id, bot)
+            user.shift_date = result
+            return shift_stage(c)
+    else:
+        calendar.delete_old_calendar(c.from_user.id, bot, c.message)
 
 
 @bot.message_handler(
@@ -416,7 +429,6 @@ def cal(c):
 )
 def shift_stage(m):
     user = user_storage.get_user(m.from_user.id)
-    # print(m.text)
     user.push_stage("shift_stage")
     stage = stage_storage.get_object(user.get_stage())
     markup = stage.button_creator(user.language)

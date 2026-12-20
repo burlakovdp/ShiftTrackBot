@@ -2,14 +2,14 @@ import re
 
 import pendulum
 from telebot import types
+from telebot.apihelper import ApiTelegramException
+from telegram_bot_calendar import LSTEP, DetailedTelegramCalendar
+
 
 from src import database
 from src import utils as u
 from src.stack import Stack
-from telegram_bot_calendar import DetailedTelegramCalendar, LSTEP
 
-import telebot
-from telebot import types
 
 class BotConfig:
     def __init__(self):
@@ -107,7 +107,7 @@ class Stage:
         return cls.transition[user_button_id]
 
     @classmethod
-    def specific_build(cls, user_id, user_language, bot):
+    def specific_build(cls, user, calendar, bot):
         pass
 
 
@@ -153,7 +153,7 @@ class Menu(Stage):
     name = "menu_stage"
     buttons = ["make_note", "resume", "settings"]
     transition = {
-        "make_note": "calendar_stage",
+        "make_note": "date_choose_stage",
         "resume": "resume_stage",
         "settings": "settings_stage",
     }
@@ -232,16 +232,16 @@ class LanguageChange(Stage):
     message = ["language_change_stage"]
 
 
-class Calendar(Stage):
-    name = "calendar_stage"
+class DateChoose(Stage):
+    name = "date_choose_stage"
     buttons = ["back", "main_menu"]
-    message = ["calendar_stage"]
+    message = ["date_choose_stage"]
     transition = {"back": "back", "main_menu": "back_to_menu"}
 
     @classmethod
-    def specific_build(cls, user_id, user_language, bot):
-        calendar, step = DetailedTelegramCalendar(locale=user_language).build()
-        bot.send_message(user_id, f"Select ({LSTEP[step]})", reply_markup=calendar)
+    def specific_build(cls, user, calendar, bot):
+        calendar.create_calendar(user, bot)
+
 
 class Shift(Stage):
     name = "shift_stage"
@@ -310,7 +310,8 @@ class User:
         self.language = None
         self.timezone = None
         self.answers = {}
-        self.date = None
+        self.shift_date = None
+        self.register_status = False
 
     def add_answer(self, key, answer):
         self.answers[key] = answer
@@ -348,6 +349,7 @@ class UserFabric:
         else:
             user.language = user_language
             user.timezone = user_timezone
+            user.register_status = True
             user.push_stage("menu_stage")
         return user
 
@@ -362,10 +364,11 @@ class UserStorage:
 
     def get_or_create_user(self, user_id):
         user = self.storage.get(user_id)
-        if user is None:
+        if user is None or not user.register_status:
             self.add_user(user_id, self.user_fabric.create_new_user(user_id))
             return self.storage.get(user_id)
         else:
+            user.set_to_stage("menu_stage")
             return user
 
     def get_user(self, user_id):
@@ -383,6 +386,40 @@ class StageStorage:
 
     def get_object(self, stage_name):
         return self.storage.get(stage_name)
+
+
+class Calendar:
+    def __init__(self, bot_config):
+        self.config = bot_config
+        self.storage = {}
+
+    def create_calendar(self, user, bot):
+        calendar, step = DetailedTelegramCalendar(locale=user.language).build()
+        message = bot.send_message(
+            user.id, f"Select ({LSTEP[step]})", reply_markup=calendar
+        )
+        self.storage[user.id] = message.message_id
+
+    def get_calendar_id(self, user_id):
+        return self.storage.get(user_id)
+
+    def delete_old_calendar(self, user_id, bot, message):
+        try:
+            bot.delete_message(user_id, message.message_id)
+        except ApiTelegramException:
+            pass
+
+    def delete_current_calendar(self, user_id, bot):
+        if message_id := self.storage.get(user_id):
+            try:
+                bot.delete_message(user_id, message_id)
+            except ApiTelegramException:
+                pass
+            finally:
+                self.storage[user_id] = None
+
+    def process_calendar(self, user, callback_data):
+        return DetailedTelegramCalendar(locale=user.language).process(callback_data)
 
 
 class MessageBuilder:

@@ -403,8 +403,9 @@ def cal(c):
         result, key, step = calendar.process_calendar(user, c.data)
         if not result and key:
             try:
+                cal_title = "Select " + LSTEP[step]
                 bot.edit_message_text(
-                    f"Select {LSTEP[step]}",
+                    u.calendar_title_translator(user.language, cal_title),
                     c.message.chat.id,
                     c.message.message_id,
                     reply_markup=key,
@@ -415,7 +416,12 @@ def cal(c):
             calendar.delete_current_calendar(user.id, bot)
             dt = pendulum.instance(result)
             data = {"shift_date": dt.format("DD/MM/YYYY")}
-            bot.send_message(user.id, message_builder.build_verification_message('date_choose_stage_validation', user.language, data))
+            bot.send_message(
+                user.id,
+                message_builder.build_verification_message(
+                    "date_choose_stage_validation", user.language, data
+                ),
+            )
             user.add_answer("shift_date", result)
             return shift_stage(c)
     else:

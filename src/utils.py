@@ -39,3 +39,15 @@ def input_digits_checker(user_input, allowed_digits):
                 return False
     except:
         return False
+
+
+def calendar_title_translator(language, cal_title):
+    if language == "en":
+        return cal_title
+    else:
+        if cal_title == "Select year":
+            return "Выбери год"
+        elif cal_title == "Select month":
+            return "Выбери месяц"
+        else:
+            return "Выбери день"

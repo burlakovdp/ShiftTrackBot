@@ -394,9 +394,14 @@ class Calendar:
         self.storage = {}
 
     def create_calendar(self, user, bot):
-        calendar, step = DetailedTelegramCalendar(locale=user.language, max_date=date.today()).build()
+        calendar, step = DetailedTelegramCalendar(
+            locale=user.language, max_date=date.today()
+        ).build()
+        cal_title = "Select " + LSTEP[step]
         message = bot.send_message(
-            user.id,  f"Select {LSTEP[step]}", reply_markup=calendar
+            user.id,
+            u.calendar_title_translator(user.language, cal_title),
+            reply_markup=calendar,
         )
         self.storage[user.id] = message.message_id
 
@@ -419,7 +424,9 @@ class Calendar:
                 self.storage[user_id] = None
 
     def process_calendar(self, user, callback_data):
-        return DetailedTelegramCalendar(locale=user.language, max_date=date.today()).process(callback_data)
+        return DetailedTelegramCalendar(
+            locale=user.language, max_date=date.today()
+        ).process(callback_data)
 
 
 class MessageBuilder:

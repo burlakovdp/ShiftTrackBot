@@ -51,7 +51,7 @@ def insert_summary_data(
 def read_summery_data(user_id):
     with closing(sqlite3.connect(DATABASE)) as conn, conn:
         res = conn.execute(
-            "SELECT date, shift, counter_amo, counter_tg FROM class WHERE user_id = ?",
+            "SELECT date, shift, counter_amo, counter_tg FROM class WHERE user_id = ? ORDER BY date DESC",
             (user_id,),
         ).fetchall()
 

@@ -393,10 +393,10 @@ class Calendar:
         self.config = bot_config
         self.storage = {}
 
-    def create_calendar(self, user, bot, message_builder):
+    def create_calendar(self, user, bot):
         calendar, step = DetailedTelegramCalendar(locale=user.language, max_date=date.today()).build()
         message = bot.send_message(
-            user.id, message_builder.build_stage_message(user.language, user.get_stage()), reply_markup=calendar
+            user.id,  f"Select {LSTEP[step]}", reply_markup=calendar
         )
         self.storage[user.id] = message.message_id
 

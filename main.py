@@ -1,24 +1,23 @@
 import os
 
-import logging
 import dotenv
 import pendulum
 import telebot
 from telebot import types
+from telebot.apihelper import ApiTelegramException
 from telegram_bot_calendar import LSTEP, DetailedTelegramCalendar
 
 from src import database
 from src import utils as u
 from src.managers import (
     BotConfig,
+    Calendar,
     MessageBuilder,
     Stage,
     StageStorage,
     StateMachine,
     UserFabric,
     UserStorage,
-    Calendar,
-    User,
 )
 from src.pdf_creator import pdf_creator
 
@@ -244,9 +243,7 @@ def resume_stage(m):
     )
 
     data = [message_builder.get_pdf_head(user.language)] + stage.data_transformer(
-        database.read_summery_data(user.id),
-        user.language,
-        database.read_user_timezone(user.id),
+        database.read_summery_data(user.id), user.language
     )
 
     file_path = pdf_creator(user.id, message_builder.get_pdf_title(user.language), data)
@@ -310,6 +307,7 @@ def tz_change_stage(m):
     user_tz = u.input_user_tz_checker(m.text, config.all_languages)
     if user_tz:
         database.update_user_timezone(user.id, user_tz)
+        user.timezone = user_tz
         data = {"timezone": user_tz, "utc": "UTC" + pendulum.now(user_tz).format("Z")}
         bot.send_message(
             user.id,
@@ -567,7 +565,7 @@ def approve_stage(m):
     user = user_storage.get_user(m.from_user.id)
     database.insert_summary_data(
         user.id,
-        user.get_answer("shift_date"),
+        user.get_answer("shift_date").isoformat(),
         user.get_answer("shift"),
         user.get_answer("counter_stage_1"),
         user.get_answer("counter_stage_2"),

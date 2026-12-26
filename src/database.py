@@ -3,7 +3,6 @@ import sqlite3
 from contextlib import closing
 
 import dotenv
-import pendulum
 
 dotenv.load_dotenv()
 

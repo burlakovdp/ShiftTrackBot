@@ -4,7 +4,6 @@ import pendulum
 from telebot import types
 from telebot.apihelper import ApiTelegramException
 from telegram_bot_calendar import LSTEP, DetailedTelegramCalendar
-from datetime import date
 
 from src import database
 from src import utils as u
@@ -164,16 +163,15 @@ class Resume(Stage):
     name = "resume_stage"
     message = ["resume_stage"]
 
-    def data_transformer(self, data, user_lang, user_timezone):
+    def data_transformer(self, data, user_lang):
         res = []
         counter = 1
         if data is None:
             return res
         for e in data[::-1]:
-            utc_time = pendulum.parse(e[0])
-            paris_date = utc_time.in_tz(user_timezone).format("DD/MM/YYYY")
+            note_time = pendulum.parse(e[0]).format("DD/MM/YYYY")
             day = (
-                pendulum.from_format(paris_date, "DD/MM/YYYY")
+                pendulum.from_format(note_time, "DD/MM/YYYY")
                 .format(
                     "dddd",
                     locale=user_lang,
@@ -185,7 +183,7 @@ class Resume(Stage):
                 "",
                 self.get_button_name(user_lang, e[1]),
             )
-            res.append((counter, paris_date, day, shift, e[2], e[3]))
+            res.append((counter, note_time, day, shift, e[2], e[3]))
             counter += 1
         return res
 
@@ -395,7 +393,7 @@ class Calendar:
 
     def create_calendar(self, user, bot):
         calendar, step = DetailedTelegramCalendar(
-            locale=user.language, max_date=date.today()
+            locale=user.language, max_date=pendulum.now(user.timezone).date()
         ).build()
         cal_title = "Select " + LSTEP[step]
         message = bot.send_message(
@@ -425,7 +423,7 @@ class Calendar:
 
     def process_calendar(self, user, callback_data):
         return DetailedTelegramCalendar(
-            locale=user.language, max_date=date.today()
+            locale=user.language, max_date=pendulum.now(user.timezone).date()
         ).process(callback_data)
 
 

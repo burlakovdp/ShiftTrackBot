@@ -17,3 +17,5 @@ test.py
 .python-version
 .project
 .venv
+*.md
+.ruff_cache

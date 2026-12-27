@@ -168,7 +168,7 @@ class Resume(Stage):
         counter = 1
         if data is None:
             return res
-        for e in data[::-1]:
+        for e in data:
             note_time = pendulum.parse(e[0]).format("DD/MM/YYYY")
             day = (
                 pendulum.from_format(note_time, "DD/MM/YYYY")
@@ -351,6 +351,17 @@ class UserFabric:
             user.push_stage("menu_stage")
         return user
 
+    def restore_user(self, user_id, user_answers, user_stages):
+        user = User()
+        user.id = user_id
+        user_language = database.read_user_language(user.id)
+        user_timezone = database.read_user_timezone(user.id)
+        user.language = user_language
+        user.timezone = user_timezone
+        user.register_status = True
+        user.answers = user_answers
+        user.stage = user_stages
+        return user
 
 class UserStorage:
     def __init__(self, user_fabric):
@@ -361,13 +372,20 @@ class UserStorage:
         self.storage[user_id] = user
 
     def get_or_create_user(self, user_id):
-        user = self.storage.get(user_id)
+        user = self.get_user(user_id)
         if user is None or not user.register_status:
             self.add_user(user_id, self.user_fabric.create_new_user(user_id))
-            return self.storage.get(user_id)
+            return self.get_user(user_id)
         else:
             user.set_to_stage("menu_stage")
             return user
+
+    def restore_user(self, user_id, user_answers, user_stages):
+        self.add_user(
+            user_id, self.user_fabric.restore_user(user_id, user_answers, user_stages)
+        )
+        print(self.storage)
+        return self.get_user(user_id)
 
     def get_user(self, user_id):
         return self.storage.get(user_id)

@@ -1,10 +1,12 @@
 import os
 
+import logging
 import dotenv
 import pendulum
 import telebot
 from telebot import types
 from telebot.apihelper import ApiTelegramException
+from telebot.handler_backends import BaseMiddleware
 from telegram_bot_calendar import LSTEP, DetailedTelegramCalendar
 
 from src import database
@@ -20,12 +22,53 @@ from src.managers import (
     UserStorage,
 )
 from src.pdf_creator import pdf_creator
+from src.sessions import Session
 
 dotenv.load_dotenv()
-bot = telebot.TeleBot(os.getenv("TOKEN"))
+bot = telebot.TeleBot(os.getenv("TOKEN"), use_class_middlewares=True)
+#telebot.logger.setLevel(logging.DEBUG)
 
-# telebot.logger.setLevel(logging.DEBUG)
 
+class Middleware(BaseMiddleware):
+    def __init__(self):
+        self.update_types = ["message", "callback_query"]
+
+    def pre_process(self, m, data):
+        stages = database.read_user_stack(m.from_user.id)
+        answers = database.read_user_answers(m.from_user.id)
+        print(stages)
+        try:
+            if stages and not user_storage.get_user(m.from_user.id):
+                    print("ICI")
+                    user_answers = session_machine.process_answers(answers)
+                    user_stage = session_machine.process_stages(stages)
+                    print("ICI2.5")
+                    user_storage.restore_user(m.from_user.id, user_answers, user_stage)
+                    print("ICI2")
+        except:
+            pass
+
+    def post_process(self, m, data, exception=None):
+        try:
+            user = user_storage.get_user(m.from_user.id)
+            stack_string = session_machine.stack_to_string(user.stage)
+            ua = user.answers
+            database.save_user_stack(user.id, stack_string)
+            database.save_user_answers(
+                user.id,
+                ua.get("shift"),
+                ua.get("counter_stage_1"),
+                ua.get("counter_stage_2"),
+                ua.get("shift_date"),
+            )
+        except AttributeError:
+            pass
+
+        if exception:  # check for exception
+            pass
+
+
+bot.setup_middleware(Middleware())
 config = BotConfig()
 Stage.setup(config)
 user_fabric = UserFabric(config)
@@ -35,6 +78,7 @@ stage_storage = StageStorage(config)
 stage_storage.setup()
 state_machine = StateMachine()
 calendar = Calendar(config)
+session_machine = Session()
 
 
 @bot.message_handler(commands=["start"])
@@ -420,7 +464,7 @@ def cal(c):
                     "date_choose_stage_validation", user.language, data
                 ),
             )
-            user.add_answer("shift_date", result)
+            user.add_answer("shift_date", dt.to_date_string())
             return shift_stage(c)
     else:
         calendar.delete_old_calendar(c.from_user.id, bot, c.message)
@@ -536,7 +580,7 @@ def check_stage(m):
         message_builder.build_stage_message(user.language, user.get_stage()),
         reply_markup=markup,
     )
-    dt = pendulum.instance(user.get_answer("shift_date"))
+    dt = pendulum.parse(user.get_answer("shift_date"))
     user_data = {
         "shift_date": dt.format("DD/MM/YYYY"),
         "shift": stage.get_button_name(user.language, user.get_answer("shift")),
@@ -563,9 +607,10 @@ def check_stage(m):
 )
 def approve_stage(m):
     user = user_storage.get_user(m.from_user.id)
+    dt = pendulum.parse(user.get_answer("shift_date"))
     database.insert_summary_data(
         user.id,
-        user.get_answer("shift_date").isoformat(),
+        dt.isoformat(),
         user.get_answer("shift"),
         user.get_answer("counter_stage_1"),
         user.get_answer("counter_stage_2"),
@@ -581,6 +626,7 @@ def approve_stage(m):
 @bot.message_handler(func=lambda message: True)
 def wrong_input_stage(m):
     user = user_storage.get_user(m.from_user.id)
+    print(user)
     if user is not None:
         stage = stage_storage.get_object(user.get_stage())
         bot.send_message(

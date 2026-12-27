@@ -29,3 +29,6 @@ class Stack:
 
     def __contains__(self, item):
         return item in self.storage
+
+    def __iter__(self):
+        return iter(self.storage)
